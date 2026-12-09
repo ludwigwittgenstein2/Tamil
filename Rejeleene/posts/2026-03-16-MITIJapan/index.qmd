@@ -8,7 +8,7 @@ categories:
   - Japan
   - Industrialization
   - Indian Economy
-  - Economic History
+  - Economics
   - India
 bibliography: references.bib
 csl: ieee.csl

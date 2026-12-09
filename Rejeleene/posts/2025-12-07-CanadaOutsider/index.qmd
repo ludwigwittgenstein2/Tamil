@@ -7,8 +7,7 @@ date-format: "MMMM D, YYYY"
 categories: 
   - Canada
   - History
-  - Economy
-  - Economic Development
+  - Economcs
 description: "An exploration of Canadian history and development through the perspective of an outsider."
 toc: true
 toc-title: "Table of Contents"

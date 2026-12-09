@@ -11,16 +11,17 @@ nocite: |
 
 link-citations: true
 categories:
-  - Book Reviews
+  - Book Review
   - Gujarat
   - Tamil Nadu
   - Economic History
   - Anthropology
   - Entrepreneurship
-  - Mercantile Communities
   - Caste
   - Culture
   - Sociology
+  - Business
+  - India
 
 format:
   html:

@@ -4,6 +4,7 @@ description: "School Memories: Casio and the Gap Between Using and Building Elec
 author: "Rick Rejeleene"
 date: "2026-11-20"
 date-format: "MMMM D, YYYY"
+csl: ieee.csl
 slug: "casio-calculator-how-it-works"
 categories: [Engineering, Electrical Engineering, Electronics, Computer Science]
 bibliography: references.bib

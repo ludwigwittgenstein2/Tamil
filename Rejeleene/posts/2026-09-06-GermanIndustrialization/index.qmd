@@ -13,7 +13,7 @@ link-citations: true
 toc-title: Table of Contents
 toc-location: right-body
 toc-depth: 2
-categories: [Germany, History, Engineering, Industrialization]
+categories: [Germany, History, Engineering, Industrialization, Economic History]
 description: "Brief History of German Unification, Industrialization and Scientific Powerhouse"
 ---
 

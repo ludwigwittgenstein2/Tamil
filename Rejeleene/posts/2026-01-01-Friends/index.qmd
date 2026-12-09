@@ -6,7 +6,7 @@ date: 2026-01-03
 date-format: "MMMM D, YYYY"
 categories: 
   - Other
-  - West
+  - Sociology
   - Tutorial
 description: "Feeling Lonely? This guide gives a practical system to build real friendships"
 toc: true

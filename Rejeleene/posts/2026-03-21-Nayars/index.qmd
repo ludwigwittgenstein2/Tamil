@@ -5,7 +5,7 @@ author: "Rick Rejeleene"
 date: 2026-03-27
 date-format: "MMMM D, YYYY"
 categories:
-  - Caste System
+  - Caste
   - Kerala
   - India
   - Anthropology

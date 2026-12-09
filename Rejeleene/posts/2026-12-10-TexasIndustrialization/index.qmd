@@ -1,0 +1,366 @@
+---
+title: "How did Texas become an Industrial Powerhouse?"
+subtitle: "From an Agricultural Economy to a Global Industrial Powerhouse"
+author: "Rick Rejeleene"
+date: "2026-12-10"
+date-format: "MMMM D, YYYY"
+categories:
+  - Industrialization
+  - History
+  - Economic History
+  - Economics
+  - Texas
+  - United States
+  - Tamil Nadu
+  - Engineering
+lang: en
+bibliography: references.bib
+csl: ieee.csl
+format:
+  html:
+    css: article.css
+    toc: true
+    toc-title: "Table of Contents"
+    toc-depth: 2
+    toc-expand: 1
+    toc-location: left-body
+    number-sections: true
+    number-depth: 2
+    smooth-scroll: true
+    fig-cap-location: bottom
+    link-external-newwindow: true
+---
+
+# Introduction
+
+We are back to Industrialization series. 
+I have covered many countries, on how they jumped from poverty into economic prosperity. 
+Several countries, including Germany, Russia, Japan, South Korea, Taiwan, Singapore, and China, transformed themselves from predominantly agrarian or relatively poor economies into major industrial and technological powers.
+
+The broader motivation behind this series is to understand the Origins of economic prosperity. 
+
+**How do Societies Create Wealth?**
+
+Why do certain societies develop extraordinary scientific, technological, and industrial capabilities within a few generations, while others struggle to achieve comparable levels of prosperity?
+
+**Brief Findings from our Earlier Post**
+
+1. **Structural transformation:** Moving labour and capital from low-productivity economic activities towards higher-productivity manufacturing and services.
+
+2. **Accumulation of productive capital:** Reinvesting wealth into machinery, infrastructure, factories, education and scientific research.
+
+3. **Scientific and technological capabilities:** Developing domestic expertise to design machinery, improve manufacturing processes, create intellectual property and produce globally competitive products.
+
+4. **Competent institutions:** Building political, financial and administrative institutions capable of facilitating long-term economic development.
+
+5. **Emergence of an industrial class:** Developing entrepreneurs, engineers and industrialists willing to undertake risks, mobilize capital and establish enterprises.
+
+6. **International knowledge and competition:** Acquiring foreign technologies, attracting skilled individuals and investment, and competing in global markets.
+
+7. **Social transformation:** Reforming land ownership, expanding education, enabling occupational mobility and removing barriers to economic participation.
+
+8. **Continuous industrial upgrading:** Progressively moving from agriculture and basic manufacturing towards sophisticated, knowledge-intensive industries.
+
+> **"The power of producing wealth is infinitely more important than wealth itself."**
+>
+> — Friedrich List, German-American political theorist and economist,
+> *The National System of Political Economy* (1841) [@list1841national].
+
+I’ve not covered on regions, states. So we’d be covering them, trying to understand economic industrialization. 
+
+We begin with Texas, examining how a predominantly agricultural economy transformed itself into a global industrial, technological and economic powerhouse, and what lessons Tamil Nadu can draw from its development.
+
+![Map of North America](../../images/texas/northamerica.jpg){fig-alt="North America Map" width="90%"}
+
+**What’s so unique, special about America?**
+
+Well, about three hundred or so years ago, it was only large vasts of unused land, not many people lived, other than native American settlements. And fast forward centuries, it’s become one of the most technologically advanced and economically wealthiest nation. This must certainly intrigue non-Americans to ask the question, How did this country become a technologically economic powerhouse from nothing? For this question, We focus on one state of America -- Texas.
+
+![Samuel Salter (1768–1835) Father of American Industrial Revolution](../../images/texas/samuelsalter.png){fig-alt="Father of American Industrialization" width="50%"}
+
+In 1789, a 21-year-old Englishman named Samuel Slater arrived in America. Having worked in the British textile industry since childhood, he possessed specialized knowledge of textile manufacturing machinery. At the time, Britain was technologically ahead of America and had imposed restrictions on the export of textile machinery and the emigration of skilled industrial workers [@npsSlater].
+
+Meanwhile, in Rhode Island, an American merchant named Moses Brown was attempting to establish a mechanized cotton manufacturing business but lacked the necessary technical expertise. On December 2, 1789, Slater wrote to Brown, offering his technical expertise. Brown provided capital and resources, while Slater, working alongside local craftsmen, helped develop functioning textile machinery. On December 20, 1790, their water-powered cotton-spinning machinery successfully commenced operations. In 1793, they opened Slater Mill in Pawtucket, Rhode Island, a pioneering establishment in America's industrial revolution [@npsSlater; @npsSlaterLetter; @npsWilkinson].
+
+![Early 1930 John Deere Tractor](../../images/texas/JohnDeere.png){fig-alt="John Deere" width="50%"}
+
+In 1836, John Deere, a financially struggling blacksmith from Vermont, moved to Illinois. He discovered that farmers were having difficulties cultivating the sticky prairie soil using traditional iron plows. In 1837, he developed an improved plow that allowed soil to slide off its surface more easily. This reduced the physical effort required for cultivation and improved agricultural productivity. What began in a small blacksmith's workshop eventually evolved into one of the world's largest agricultural machinery manufacturers, John Deere [@deereHistory].
+
+What intrigues me about these two historical episodes is that America was once a technologically underdeveloped nation relative to Britain. Since then, America has been home to many immigrants, who took the risk to become an industrialist. 
+
+Americans acquired technological knowledge from abroad, experimented, solved practical problems, invested capital, established manufacturing enterprises, and gradually developed their own technological capabilities. A textile worker became an industrialist. A blacksmith became an industrialist. Ordinary individuals, through their technical knowledge, ingenuity, and entrepreneurship, contributed to the economic transformation of a nation
+
+As I am of Tamil descent, I often wonder about the state of Tamil Nadu, located in South India.
+Tamil civilization is more than 3,000 years old. The region historically achieved remarkable accomplishments in literature, architecture, maritime trade, agriculture, and metallurgy. Yet, why did these accomplishments not subsequently translate into comparable levels of modern industrialization, technological innovation, and economic prosperity?
+
+In this post, We’d cover economic history of Texas to answer the question, How did Texas industrialize?
+
+![Texas Map](../../images/texas/TexasMap.png){fig-alt="Texas Map" width="90%"}
+
+# Early History 
+
+The first documented people living in Texas were native Americans in 1528 particularly Karankawa people. However, archaeologists suggest humans might have inhabited for 20,000 years. Spanish Explorer, Álvar Núñez Cabeza de Vaca arrived in 1528, following a shipwreck. He documented his experiences living among native Americans and published Naufragios, eye-witness accounts in 1542 [@texasPrehistory; @texasCabeza].
+
+Spain subsequently established missions and settlements across Texas. In 1821, following Mexico's independence from Spain, Texas became part of Mexico. American settlers migrated into the region, attracted by inexpensive land and agricultural opportunities [@texasColonization].
+
+**So what attracted settlers to Texas?**
+
+Texas had a diverse geographical landscape. Eastern Texas received abundant rainfall and contained extensive pine and oak forests, providing timber for construction. Central Texas contained vast grasslands and fertile black clay soils, particularly in the Blackland Prairie, suitable for cotton and corn cultivation. Major rivers such as the Brazos, Colorado, Trinity and Guadalupe provided freshwater and fertile floodplains. Southern and western Texas were relatively drier, with extensive grasslands suitable for livestock grazing. Many early American settlers established agricultural communities along the Brazos and Colorado rivers [@texasEcoregions; @texasBlackland; @texasColonization].
+
+![Texas Geography](../../images/texas/early_geography.png){fig-alt="Texas Geography" width="90%"}
+
+One of the principal attractions was land ownership. Under Stephen F. Austin's early colonization agreement, families engaged in farming could receive approximately 177 acres, while ranching families could receive approximately 4,428 acres [@texasColonization; @texasOld300]. For immigrants, Texas presented an extraordinary economic opportunity. Land, which might have been difficult to acquire elsewhere, could become a source of wealth through agriculture and livestock production. This expansion, however, came at the expense of Indigenous communities and contributed to the expansion of slavery [@texasSlavery; @texasColonization]. In 1836, following the Texas Revolution, Texas declared independence from Mexico and established the Republic of Texas. In 1845, it joined the United States as its 28th state [@texasAnnexation].
+
+Unlike most newly admitted states, Texas retained control of its public lands upon annexation. In 1850, Texas agreed to relinquish its claims to approximately 67 million acres to the United States in exchange for $10 million in federal bonds, helping address the financial liabilities inherited from the Republic of Texas. By the mid-nineteenth century, Texas was home to Indigenous peoples, Spanish and Mexican communities, Anglo-American settlers, enslaved and free African Americans, and a growing number of European immigrants [@texasAnnexation; @texasBoundary; @texasAntebellum].
+
+The population recorded in the 1850 census was 212,592. Within ten years, it had increased to 604,215. Economically, cotton cultivation, cattle ranching, maritime trade, lumber production and small-scale manufacturing formed the foundations of the Texan economy. Cotton production increased from approximately 58,000 bales in 1850 to more than 431,000 bales in 1860. During the same period, the value of livestock on Texas farms increased from $10.5 million to $43 million. By 1860, Galveston's annual exports were valued at approximately $11 million [@texasAntebellum; @texasAgriculture; @texasGalveston].
+
+However, economic prosperity did not translate into equal economic opportunities. In 1850, approximately 27% of the recorded population of Texas consisted of enslaved African Americans. Much of the wealth generated through plantation agriculture depended upon forced labor. Meanwhile, European immigration was introducing new forms of technical knowledge and craftsmanship into Texas [@texasSlavery; @texasAntebellum].
+
+In 1844, Nicolaus Zink, a German civil engineer and former Bavarian military officer, immigrated to Texas. In 1845, he led a group of German settlers into what became New Braunfels. Within a decade, this small settlement had developed into a manufacturing center producing agricultural implements, wagons, furniture, leather goods and clothing. Another important development occurred in 1853, when the first railroad in Texas became operational. Backed by investors from Boston, the Buffalo Bayou, Brazos and Colorado Railway represented an early combination of external capital, engineering expertise and local economic demand [@texasZink; @texasNewBraunfels; @texasRailroads].
+
+Nevertheless, Texas remained predominantly agricultural. Only around 1% of household heads reported manufacturing occupations in 1850 and 1860. Texas had abundant land, a growing population, access to international markets and an expanding agricultural economy. So, How did Texas make this transition? [@texasAntebellum; @texasManufacturing].
+
+# Early Agricultural Economy in Texas (1850-1880)
+
+The population recorded in the 1850 census was 212,592. Within ten years, it had increased to 604,215. Cotton cultivation, cattle ranching, maritime trade, lumber production and small-scale manufacturing formed the foundations of the Texan economy [@texasAntebellum; @texasAgriculture].
+
+![Industrial Evolution of Texas](../../images/texas/texasevolution.png){fig-alt="Texas Industry" width="90%"}
+
+Cotton production increased from approximately 58,000 bales in 1850 to more than 431,000 bales in 1860. During the same period, the value of livestock on Texas farms increased from $10.5 million to $43 million. By 1860, Galveston's annual exports were valued at approximately $11 million. However, economic prosperity did not translate into equal economic opportunities. In 1850, approximately 27.4% of the recorded population of Texas consisted of enslaved African Americans. Much of the wealth generated through plantation agriculture depended upon forced labor [@texasAntebellum; @texasAgriculture; @texasGalveston; @texasSlavery].
+
+Meanwhile, European immigration was introducing new forms of technical knowledge and craftsmanship into Texas. In 1844, Nicolaus Zink, a German civil engineer and former Bavarian military officer, immigrated to Texas. In 1845, he led a group of German settlers into what became New Braunfels. The settlement subsequently developed manufacturing activities involving agricultural implements, wagons, furniture, leather goods and clothing [@texasZink; @texasNewBraunfels].
+
+The American Civil War (1861–1865) disrupted agricultural production, international trade and the economic institutions upon which plantation agriculture depended. Following the abolition of slavery, agricultural production was increasingly reorganized through tenant farming, sharecropping and wage labor [@texasReconstruction; @texasAgriculture].
+
+Interestingly, cattle ranching emerged as a particularly important commercial activity following the Civil War. Texas possessed abundant cattle, while northern American cities had a growing demand for beef. Ranchers began driving cattle hundreds of miles towards railroad terminals in Kansas, from where livestock could be transported to northern markets. In 1871 alone, approximately 700,000 Texas cattle arrived in Kansas. Agricultural expansion gradually created commercial opportunities beyond agriculture itself. Farmers required machinery, tools, wagons, storage facilities and transportation. Cotton required ginning and processing, while livestock created demand for leather processing and meatpacking. These economic activities created opportunities for craftsmen, merchants, engineers and entrepreneurs [@texasAgriculture; @texasLate19; @hirschman1958].
+
+Nevertheless, Texas remained predominantly agricultural. Only around 1% of household heads reported manufacturing occupations in 1850 and 1860. Texas possessed abundant natural resources, a growing population and an expanding agricultural economy, but lacked the transportation and industrial infrastructure necessary for large-scale manufacturing [@texasAntebellum; @texasManufacturing].
+
+# Railroads: Early Industrialization 1870–1900
+
+One of the earliest catalysts for industrialization in Texas was the development of transportation infrastructure, particularly railroads. In the 19th century, the geographical size of Texas posed a considerable economic challenge. Agricultural producers had difficulty transporting commodities to domestic and international markets. Transportation was expensive, time-consuming, and largely dependent on animals, wagons, and waterways [@texasRailroads].
+
+In 1873, the Texas railroad system became connected to the national railroad network. The state government encouraged railroad construction through land grants, allocating more than 30 million acres to railroad companies. Between 1875 and 1900, railroad mileage increased from approximately 1,650 miles to 9,867 miles [@texasRailroads].
+
+The development of railroads significantly reduced transportation costs, connected agricultural producers to larger markets, encouraged immigration, and facilitated the movement of machinery, capital, and labor. Cities such as Dallas, Houston, and Fort Worth subsequently emerged as commercial and industrial centers. Manufacturing industries began to develop around agricultural commodities, particularly cottonseed oil, flour milling, lumber processing, meatpacking, and railroad equipment maintenance. Between 1870 and 1880, the number of manufacturing wage earners increased from 7,927 to 12,159, while the nominal value of manufactured products increased from approximately $5.2 million to $7.8 million [@texasRailroads; @texasManufacturing; @texasLate19].
+
+Slowly, Texas was gradually transitioning from merely producing agricultural commodities to processing them into value-added commercial products. However, the most significant economic transformation would occur at the beginning of the 20th century for Texas.
+
+# Texas’s Miracle: The Discovery of Petroleum and Oil Industry (1901–1930)
+
+**Pattillo Higgins, the Prophet of Spindletop**
+
+![Pattillo Higgins 1863 – 1955](../../images/texas/texasspindle.jpg){fig-alt="Spindle" width="90%"}
+
+The discovery of petroleum at Spindletop was not entirely accidental. Behind this discovery was a Texan named Pattillo Higgins, a businessman involved in brick manufacturing who became interested in geology and petroleum. Higgins believed that a geological formation near Beaumont, known as Spindletop, contained substantial petroleum deposits. In 1892, he helped establish the Gladys City Oil, Gas and Manufacturing Company. However, several attempts to drill for petroleum failed. By 1896, many local residents and industry professionals had become skeptical of his predictions [@texasHiggins; @texasSpindletop].
+
+Higgins subsequently advertised for someone with the technical expertise necessary to continue petroleum exploration. In 1899, Anthony Francis Lucas, a Croatian-born mining engineer with expertise in salt-dome formations, responded to his advertisement [@texasHiggins; @texasLucas].
+Lucas himself encountered technical and financial difficulties. After exhausting his initial capital, he obtained additional financing from investors associated with the Pennsylvania petroleum industry. On January 10, 1901, Lucas and his drilling team finally discovered petroleum in enormous quantities. What particularly interests me about this episode is the combination of geological knowledge, entrepreneurial conviction, engineering expertise, immigration, financial capital, and persistence that made this discovery possible [@texasLucas; @texasSpindletop].
+
+On January 10, 1901, petroleum was discovered in enormous quantities at Spindletop, near Beaumont, Texas. The discovery fundamentally transformed the economic trajectory of the state. Although petroleum had already been commercially extracted in Texas during the 1890s, the scale of production at Spindletop demonstrated the commercial potential of petroleum extraction on an unprecedented scale. The timing of the discovery was particularly significant. The world was undergoing technological transformations. Automobiles, internal combustion engines, industrial machinery, and petroleum-powered transportation were gradually becoming commercially important. The discovery attracted entrepreneurs, engineers, investors, geologists, and skilled workers from other parts of the United States and abroad. Companies that subsequently emerged from the Texas petroleum industry Texaco, Humble Oil, and slowly, firms gradually developed the industrial capabilities necessary to process, transport, refine, and commercialize petroleum [@texasSpindletop; @texasOil].
+
+Furthermore, the petroleum industry created demand for specialized knowledge in geology, mechanical engineering, chemistry, metallurgy, and eventually electronics and computational technologies [@texasOil; @texasTI].
+
+# Ports and International Trade (1900–1940)
+
+Despite the discovery of petroleum, Texas needed infrastructure to transport industrial commodities to international markets. One of the most significant infrastructure projects undertaken during this period was the development of the Houston Ship Channel. The project was financed through cooperation between the federal government and local authorities. On November 10, 1914, the deepwater shipping channel was formally inaugurated [@portHouston].
+
+The development of the port enabled Houston to accommodate larger commercial vessels and subsequently became instrumental in the transportation of petroleum, chemicals, machinery, agricultural commodities, and manufactured goods. This created a geographical concentration of interconnected industries, which economists today refer to as an industrial cluster. Houston gradually evolved from a regional commercial center into an internationally connected industrial city [@portHouston; @porter1998].
+
+# Investment in Human Capital (1876-1950)
+
+One of the most remarkable institutional developments in the economic history of Texas was its decision to invest public resources in higher education. In 1876, the Texas Constitution allocated one million acres of public land to support the establishment and development of its university system through the Permanent University Fund (PUF). In 1883, another one million acres were allocated to the fund [@texasPUF; @texasUniversityLands].
+
+**Santa Rita No. 1: From Petroleum to Intellectual Capital**
+
+On May 28, 1923, following nearly two years of drilling, petroleum was discovered at the Santa Rita No. 1 oil well on university-owned land in Reagan County, West Texas. The discovery opened the Permian Basin to large-scale petroleum exploration. By 1926, the Big Lake oilfield alone had contributed approximately $4 million to the Permanent University Fund [@texasSantaRita; @texasBigLake].
+
+Rather than merely spending the revenues generated from petroleum extraction, Texas invested its mineral revenues in a permanent financial endowment. Investment returns subsequently helped finance educational infrastructure, academic programs, and institutional development.
+
+By August 31, 2026, the investment portfolio of the Permanent University Fund had reached approximately $45.9 billion, excluding its 2.1 million acres of land. The fund continues to support eligible institutions within the University of Texas and Texas A&M University systems [@texasPUF2026]. The establishment and subsequent expansion of universities such as Texas A&M University (1876) and the University of Texas at Austin (1883) helped develop a workforce capable of undertaking increasingly sophisticated industrial and scientific activities.
+
+**Private Capital in Scientific Development**
+
+Public investment was complemented by private philanthropy. William Marsh Rice, a businessman who accumulated considerable wealth through commercial activities, left a founding endowment of $4.6 million to establish what subsequently became Rice University. When the institution opened in 1912, students could pursue their education without paying tuition, a policy that continued until 1965 [@riceUniversityHistory].
+
+Another fascinating example was Monroe Dunaway Anderson, a businessman who accumulated his fortune through the cotton trade. In 1936, he established a philanthropic foundation, which held assets worth more than $19 million following his death in 1939. In 1941, when the Texas Legislature allocated $500,000 to establish a cancer research hospital, the Anderson Foundation offered matching financial support and facilities in Houston. This collaboration between private philanthropy and public institutions helped establish what subsequently became the MD Anderson Cancer Center and contributed to the emergence of the Texas Medical Center [@texasAndersonFoundation].
+
+What particularly intrigues me about these developments is how wealth generated from agriculture, petroleum, and commercial enterprises was reinvested into education, scientific research, and technological development. Natural resources are finite, whereas scientific knowledge, technological capabilities, and intellectual capital can continue to generate economic value across generations [@romer1990]
+
+# World War and Boost for Industrialization (1941-1960)
+
+The Second World War substantially accelerated industrialization in Texas. As the United States prepared for war, the federal government invested considerably in expanding its domestic industrial production capabilities. Texas was particularly attractive because of its geographical location, availability of land, petroleum resources, transportation infrastructure, and favorable conditions for military training [@texasAerospace; @texasManufacturing].
+
+In 1941, Consolidated Aircraft Corporation announced plans to establish a $10 million aircraft manufacturing facility near Fort Worth. Aircraft manufacturing, petroleum refining, shipbuilding, chemical manufacturing, military infrastructure, and engineering industries expanded considerably during this period. The war created enormous demand for manufactured goods that required sophisticated production capabilities. Texas, which had historically specialized in agriculture and petroleum extraction, was now developing capabilities in precision manufacturing, aeronautical engineering, industrial chemistry, and large-scale production. Following the end of the war in 1945, much of this industrial infrastructure, technological knowledge, and skilled workforce remained within Texas [@texasAerospace; @texasManufacturing].
+
+**Jack Kilby, the Gentle Giant**
+
+One of the most fascinating examples of technological evolution in Texas is the emergence of Texas Instruments. Its predecessor, Geophysical Service Incorporated, was established in 1930 to develop technologies for petroleum exploration. Locating underground petroleum deposits required specialized electronic instruments and expertise in interpreting seismic signals. During World War II, the company expanded into military electronics, further developing its technological capabilities. In 1951, it became Texas Instruments, and by 1954, it had developed the first commercially produced silicon transistor [@texasTI; @tiKilby2022].
+
+In May 1958, a 34-year-old electrical engineer named Jack Kilby joined Texas Instruments in Dallas. One of the major engineering challenges at the time was that electronic circuits consisted of numerous individually manufactured components that had to be interconnected. As electronic systems became increasingly sophisticated, manufacturing became expensive, complicated, and less reliable [@tiKilby2022].
+
+In July 1958, Texas Instruments employees took their customary summer vacation. However, having recently joined the company, Kilby had not accumulated vacation time and remained at work. During this period, he began exploring a relatively simple but revolutionary idea: instead of manufacturing transistors, resistors, and capacitors separately, why not fabricate them using the same piece of semiconductor material? [@tiKilby2022].
+
+When his supervisor, Willis Adcock, returned from vacation, Kilby presented his idea and was given an opportunity to demonstrate its feasibility. On September 12, 1958, Kilby successfully demonstrated a functioning integrated circuit. This invention, alongside subsequent contributions by Robert Noyce, became one of the technological foundations of modern computing. In 2000, Kilby received the Nobel Prize in Physics for his contribution to the invention of the integrated circuit [@tiKilby2022; @texasTI].
+
+What intrigues me about Texas Instruments is the technological evolution of the company itself. A company that originally developed instruments for petroleum exploration subsequently became one of the pioneers of the global semiconductor industry. Texas was no longer merely a consumer of sophisticated technologies developed elsewhere. It was increasingly becoming a producer and inventor of such technologies [@texasTI].
+
+# Aerospace Industry (1950–1970)
+
+Another significant technological development occurred in 1961, when the National Aeronautics and Space Administration (NASA) selected Houston as the location of its Manned Spacecraft Center, subsequently renamed the Johnson Space Center. Rice University made approximately 1,000 acres of land available to NASA for the development of the facility. On September 12, 1962, President John F. Kennedy delivered his famous speech at Rice University, articulating America's ambition to land a human being on the Moon [@nasaHouston2021; @nasaKennedy2022].
+
+The establishment of NASA in Houston created demand for highly specialized scientists and engineers in disciplines such as mathematics, physics, electrical engineering, aerospace engineering, computer science, telecommunications, and materials science. Furthermore, government-funded scientific research created commercial opportunities for private engineering firms, research organizations, technology manufacturers, and contractors. Meanwhile, Dallas and Fort Worth continued to expand their aircraft manufacturing and defense industries. Texas was gradually developing industrial and scientific capabilities in multiple technologically sophisticated domains [@texasAerospace; @nasaHouston2021].
+
+# Texas’s Diversification from Oil (1970-1990)
+
+Despite its considerable economic achievements, Texas remained substantially dependent on the petroleum industry. During the early and mid-1980s, the decline in international petroleum prices adversely affected the Texas economy. Petroleum companies reduced investments, workers lost employment, banks experienced financial difficulties, and real estate markets suffered [@texasOil; @dallasTexas2005].
+
+However, technological diversification had already begun, particularly in Austin. In 1983, Austin attracted the Microelectronics and Computer Technology Corporation (MCC), a research consortium established by American technology companies to advance domestic computing and microelectronics capabilities [@texasMCC; @dallasAustin2006].
+
+In 1984, Michael Dell, a student at the University of Texas at Austin, established a computer business that subsequently became Dell Technologies. In 1988, Austin became the location of SEMATECH, a collaborative semiconductor research initiative involving American semiconductor companies and the federal government [@dallasAustin2006].
+
+The collaboration between universities, government institutions, private companies, and research organizations enabled Austin to become an increasingly important technology hub. The emergence of the computer, software, telecommunications, and semiconductor industries reduced the state's relative economic dependence on petroleum. Texas had gradually developed several distinct industrial ecosystems rather than a single dominant industrial economy [@dallasAustin2006; @porter1998].
+
+# Texas in 1990s-Present
+
+At the beginning of the 21st century, Texas had already established considerable industrial capabilities in petroleum, petrochemicals, aerospace, electronics, telecommunications, and computer manufacturing. However, the subsequent 25 years would witness a remarkable expansion of its economy, population, and technological capabilities [@dallasTexas2005; @texasManufacturing].
+
+Between 2000 and 2025, the nominal Gross Domestic Product (GDP) of Texas increased from approximately $742 billion to $2.93 trillion, while its population increased from 20.9 million to 31.7 million. Despite accommodating nearly 11 million additional people, Texas increased its nominal GDP per capita by approximately 161% and its inflation-adjusted GDP per capita by approximately 52%. Between 2000 and 2024, the real GDP of Texas grew at an average annual rate of 3.5%, compared with 2.2% for the United States as a whole [@beaTexasGDP; @beaTexasRealGDP; @beaUSRealGDP; @censusTexasPopulation].
+
+Following the collapse of the dot-com bubble in 2000, the Texas government pursued several economic development initiatives to attract industrial investment, stimulate entrepreneurship, and commercialize scientific research. The Government introduced, Texas Economic Development Act [@texasEconomicAct2001], Texas Enterprise Fund ($295M), Emerging Technology Fund ($200M), Competitive Renewable Energy Zones [@eiaCREZ2014]. 
+
+In 2004, Texas identified six strategically important industrial clusters: aerospace and defense, energy, biotechnology, petroleum refining and chemicals, information technology, and advanced manufacturing. Rather than attempting to develop every possible industry, Texas sought to expand industries in which it already possessed infrastructure, technological knowledge, and skilled labor [@texasClusters2004].
+
+In 2003, Toyota began constructing an automobile manufacturing facility in San Antonio, commencing production in 2006 [@toyotaHistory]. Samsung subsequently expanded its semiconductor manufacturing operations in Austin, inaugurating a major fabrication facility in 2007 [@samsungHistory]. These investments generated economic opportunities for supporting industries, including automobile components, electronics, precision engineering, industrial machinery, and logistics. Between 2000 and 2007, nominal GDP per capita increased from $35,435 to $50,292 [@beaTexasGDP; @censusTexasPopulation].
+
+Historically, Texas attracted agricultural workers, European immigrants, Mexican workers, craftsmen, and entrepreneurs. Subsequently, as its industrial economy developed, it began attracting engineers, scientists, physicians, researchers, and technology entrepreneurs from across the world [@texasColonization; @dallasTexas2005].
+
+![Texas Population Growth](../../images/texas/population.png){fig-alt="Texas Growth" width="90%"}
+
+By 2025, the population of Texas had increased to approximately 31.7 million. According to the U.S. Census Bureau, 17.6% of its population during the 2020–2024 period was foreign-born [@censusTexasPopulation; @censusTexasQuickFacts].
+
+Perhaps one of the most consequential technological developments in Texas during this period was the commercialization of horizontal drilling and hydraulic fracturing. These technologies enabled petroleum companies to extract oil and natural gas from geological formations that were previously considered commercially unviable, particularly the Barnett Shale, Eagle Ford Shale, and Permian Basin. Between 2000 and 2025, daily petroleum production increased from approximately 1.21 million barrels to 5.76 million barrels, an increase of 376%. The expansion of petroleum production stimulated investment in pipelines, refineries, petrochemicals, drilling equipment, industrial software, transportation, and engineering services. Furthermore, relatively inexpensive natural gas provided chemical manufacturers with an important economic advantage [@texasMitchell; @steward2011; @eiaTexasOil].
+
+**George Mitchell**
+
+George P. Mitchell, a Texas petroleum entrepreneur, spent years attempting to solve an engineering problem that many petroleum companies considered commercially impractical: extracting natural gas economically from shale rock. Although considerable quantities of natural gas existed within the Barnett Shale in North Texas, conventional extraction methods were inadequate. Mitchell's company continued experimenting with different drilling and hydraulic fracturing techniques throughout the 1980s and 1990s [@texasMitchell; @steward2011].
+
+In 1997, an engineer working for Mitchell Energy, Nick Steinsberger, experimented with a relatively inexpensive water-based fracturing technique known as slickwater fracturing. According to former Mitchell Energy executive Dan Steward, the technique reduced fracturing costs from approximately $375,000 per well to $85,000 during the initial experiment [@steward2011].
+
+By 1998, further experimentation demonstrated the commercial viability of shale gas extraction. Subsequent improvements in horizontal drilling and hydraulic fracturing transformed the American petroleum industry. What intrigues me about this story is that the natural resources had existed for millions of years. It was scientific knowledge, engineering experimentation, and sustained investment that transformed previously inaccessible geological resources into economically valuable assets [@steward2011; @texasMitchell].
+
+What is particularly interesting is that Texas did not discover an entirely new natural resource. Rather, scientific and technological innovation enabled Texas to extract additional economic value from its existing natural resources.
+
+Despite being a major petroleum producer, Texas simultaneously began developing renewable energy infrastructure. In 2005, the state initiated the Competitive Renewable Energy Zones (CREZ) program to transport electricity generated in West Texas to major metropolitan and industrial regions. By 2013, approximately 3,500 miles of electricity transmission lines had been constructed at a cost of approximately $7 billion [@eiaCREZ2014]. This public infrastructure investment subsequently stimulated private investment in renewable energy production. The availability of land, natural gas, electricity, and transmission infrastructure would become increasingly important for energy-intensive industries such as semiconductor manufacturing, electric vehicle manufacturing, and artificial intelligence infrastructure. However, the electricity crisis of February 2021 also exposed significant weaknesses in the reliability and weather resilience of the state's electricity infrastructure [@fercFreeze2021].
+
+Between 2014 and 2016, international petroleum prices declined considerably, adversely affecting the Texas economy. Nominal GDP per capita declined from $59,182 to $56,889. However, unlike the petroleum crisis of the 1980s, Texas had become considerably more economically diversified. Between 2000 and 2025, the economic contribution of professional, scientific, and technical services increased from approximately $47.7 billion to $219.3 billion [@beaTexasGDP; @censusTexasPopulation; @beaTexasProfessional].
+
+Texas began increasingly generating economic wealth through intellectual capital, scientific knowledge, software, engineering, and specialized professional services, rather than depending exclusively on natural resources and traditional manufacturing. Interestingly, manufacturing's contribution to the Texas economy increased from $105.4 billion to $332.1 billion during the same period, although its relative share of GDP declined from 14.2% to 11.3% [@beaTexasManufacturing; @beaTexasGDP; @beaTexasProfessional].
+
+Another significant factor contributing to the economic development of Texas was its ability to attract businesses and human capital from other American states and countries. Between 2010 and 2019, more than 25,000 business establishments relocated to Texas from other states, bringing approximately 281,000 jobs. After accounting for businesses leaving Texas, interstate business relocation generated approximately 103,000 net jobs [@dallasRelocation2024].
+
+Furthermore, population growth through domestic and international migration expanded both the availability of labor and demand for housing, infrastructure, healthcare, education, and commercial services. By 2025, approximately one in six Texans was foreign-born [@censusTexasQuickFacts].
+
+# Emerging Technologies and Advanced Manufacturing (2020-Present)
+
+Following the economic disruption caused by the COVID-19 pandemic, Texas experienced another period of considerable economic expansion [@beaTexasGDP].
+
+Between 2020 and 2025, its nominal GDP increased from $1.81 trillion to $2.93 trillion, supported by economic recovery, rising petroleum prices, inflation, population growth, and industrial investment [@beaTexasGDP]. Perhaps the most significant industrial development during this period was the expansion of semiconductor manufacturing, electric vehicles, commercial space technologies, and artificial intelligence infrastructure. 
+
+Semiconductors: In 2024, Samsung received a federal award of up to $4.745B under the 2022 CHIPS and Science Act. The award supports more than $37B of planned investment in Central Texas [@commerceSamsung2024]. 
+
+Domestic chip production: In 2025, Texas Instruments announced more than $60B of investment across seven fabs in Texas and Utah [@tiInvestment2025]. EV manufacturing: Tesla began commercial production at its Austin-area Gigafactory in 2022 [@tesla2022].
+
+In Space sector, SpaceX built manufacturing and testing infrastructure in South Texas. It covers propulsion, aerospace engineering, advanced materials and precision manufacturing [@spacexStarbase]. 
+
+Texas is investing in AI, In 2025, Abilene was chosen as the site of the first major computing campus of the Stargate Project. Stargate is part of a proposed $500B US AI infrastructure investment [@openaiStargate2025; @crusoeAbilene2025; @crusoeLive2025]. What is particularly interesting is the interconnected nature of these industries.
+
+Artificial intelligence requires semiconductors, electricity, cooling infrastructure, and sophisticated computing equipment. Electric vehicle manufacturing requires batteries, power electronics, software, and precision manufacturing. Semiconductor manufacturing requires specialized chemicals, electrical infrastructure, water purification, and highly skilled engineers. The industrial capabilities accumulated by Texas over several generations have therefore become increasingly relevant to emerging technological industries. The investment figures mentioned above represent multiyear commitments.
+
+![Cumulative industrial capability development in Texas](../../images/texas/texasModel.png){fig-alt="Cumulative Industrial Capability" width="90%"}
+
+Author's conceptual synthesis informed by Hirschman's theory of industrial linkages (1958), Romer's endogenous growth theory (1990), and Hidalgo and Hausmann's theory of economic complexity (2009) [@hirschman1958; @romer1990; @hidalgo2009].
+
+# What Can Tamil Nadu Learn from Texas?
+
+Tamil Nadu has already developed considerable industrial capabilities in textiles, automobile manufacturing, electronics, engineering, renewable energy, and information technology. At present, the newer government is initiating investments, which is definitely going to help the economy. However, could we utilize these existing industrial capabilities to develop increasingly sophisticated technologies.
+
+The historical development of Texas Instruments is particularly interesting in this regard. A company that initially specialized in petroleum exploration instruments subsequently became a pioneer in semiconductor technologies [@texasTI].
+
+**Investing in higher-value added goods**
+
+a. Similarly, could textile machinery manufacturers in Coimbatore gradually develop industrial robotics, machine vision systems, precision sensors, and automated manufacturing equipment? 
+
+b. Could automobile component manufacturers in Chennai and Hosur develop indigenous engines, electric motors, battery technologies, and autonomous systems?
+
+c. Could our universities establish closer collaborations with industries, undertake commercially relevant scientific research, and subsequently commercialize their inventions?
+
+![Cumulative industrial capability development in Tamil Nadu](../../images/texas/TamilNaduIndustry.png){fig-alt="Cumulative Industrial Capability" width="90%"}
+
+Another important lesson from Texas is the geographical distribution of industrial capabilities. 
+Tamil Nadu could further develop specialized industrial ecosystems across Chennai, Coimbatore, Hosur, Tiruchirappalli, Madurai, Tirunelveli, Salem, and Thoothukudi, rather than disproportionately concentrating advanced technological industries within a single metropolitan region.
+
+Certainly, Texas benefited from circumstances that cannot necessarily be replicated in Tamil Nadu, including enormous petroleum reserves, American federal expenditure, sophisticated capital markets, and access to a large, wealthy domestic market. 
+While, I am not sure, It might be possible that there are Oil Deposists in Ramanathapuram, Tirunelveli districts. At present, many have ruled out Tirunelveli district for Oil deposits. 
+
+Nevertheless, the underlying economic mechanisms of technological innovation, infrastructure development, human capital accumulation, and entrepreneurship remain relevant for prosperity. 
+
+**Having examined nearly two centuries of Texas's economic history, what can we understand about industrialization?**
+
+Texas did not become an industrial powerhouse overnight. It gradually accumulated capital, scientific knowledge, infrastructure, technological expertise, and entrepreneurial capabilities over several generations. Railroads connected agricultural producers to markets. Petroleum generated capital and stimulated demand for engineering expertise. Universities developed human capital. Federal investments in defense and aerospace created opportunities for advanced manufacturing. Private entrepreneurs commercialized scientific knowledge, while immigration brought additional technological expertise and skilled labor.
+
+What particularly intrigues me is that Texas did not abandon its traditional industries to develop newer industries. Instead, it continuously improved the technological capabilities of its existing industries while simultaneously participating in emerging industries. A petroleum exploration company became a semiconductor pioneer. A university student established a global computer manufacturing company. A predominantly agricultural state eventually became a major center for aerospace, semiconductors, biotechnology, and artificial intelligence.
+
+Perhaps, What Tamils from Tamil Nadu need to ask is how we could develop the scientific, technological, institutional, and entrepreneurial capabilities necessary to continuously generate economic wealth across generations. Industrialization, after all, is a continuous process.
+
+# Related Posts
+
+## Industrialization and Economic Modernization
+
+- [How Germany became an Industrial-Scientific Powerhouse?](https://rickrejeleene.me/Tamil/posts/2026-09-06-GermanIndustrialization/index.html)
+
+- [How did South Korea Industrialize?](https://rickrejeleene.me/Tamil/posts/2026-08-10-SouthKorea/index.html)
+
+- [Modernization of Singapore: Behind Its Transformation](https://rickrejeleene.me/Tamil/posts/2026-07-18-SingaporeStory/index.html)
+
+- [How Deng Xiaoping transformed China?](https://rickrejeleene.me/Tamil/posts/2026-05-29DengChinaEzra/index.html)
+
+- [East Asia’s Industrialization: What it means for India?](https://rickrejeleene.me/Tamil/posts/2026-04-13-EastAsiaIndustrialization/)
+
+- [MITI Japan: Industrial Policy of Japan: 1925-1975](https://rickrejeleene.me/Tamil/posts/2026-03-16-MITIJapan/index.html)
+
+- [How Russia’s industrialization started in 19th century?](https://rickrejeleene.me/Tamil/posts/2025-11-29-RussianHistory/)
+
+## Tamil Nadu: Economic and Industrial Development
+
+- [How are Industrialists Made in Indian Society?](https://rickrejeleene.me/Tamil/posts/2026-11-12-IndianIndustrialists/index.html)
+
+- [Examining Political Economy of Tamil Nadu](https://rickrejeleene.me/Tamil/posts/2026-09-25-TamilNaduBudget/)
+
+- [Why are South Indian towns underperforming?](https://rickrejeleene.me/Tamil/posts/2026-07-05-UrbanPlanningTamilNaduSlides/index.html)
+
+- [Why an Agriculture-Centric Economic Model Is Unworkable?](https://rickrejeleene.me/Tamil/posts/2026-07-03-EconomicsTamilNaduSeeman/index.html)
+
+- [Kongu Region of Tamil Nadu](https://rickrejeleene.me/Tamil/posts/2025-10-10-Kongu/index.html)
+
+- [Economic Transitions, From Feudalism to Economic Prosperity](https://rickrejeleene.me/Tamil/posts/2025-08-20-Feudalism-Economy/index.html)
+
+- [Tamil Nadu’s Economy is growing & Who is benefitting?](https://rickrejeleene.me/Tamil/posts/2025-08-10-Tamil-Economy25/index.html)
+
+- [Visvesvaraya’s Legacy How Engineering colleges can improve?](https://rickrejeleene.me/Tamil/posts/2025-06-28-Why-Tamil-Engineers/index.html)
+
+## Theory of Economic Growth
+
+- [Notes from Simon Kuznets on Economic Growth](https://rickrejeleene.me/Tamil/posts/2026-06-07-NotesKuznetEconomicGrowth/index.html)
+
+- [Book Summary: How Asia Works by Joe Studwell](https://rickrejeleene.me/Tamil/posts/book4/index.html)
+
+
+# References
+
+::: {#refs}
+:::
+
+
+
