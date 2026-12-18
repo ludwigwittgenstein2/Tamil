@@ -270,6 +270,353 @@ div.csl-indent {
   <li><a href="#references" id="toc-references"><span class="header-section-number">15</span> References</a></li>
   </ul>
 </nav>
+<style>
+/* Share section — Notebook of Rick Rejeleene */
+
+.rr-share {
+  --rr-bg: #f0efe7;
+  --rr-text: #363c42;
+  --rr-muted: #666b70;
+  --rr-accent: #a46c61;
+  --rr-border: #d3d0c7;
+
+  max-width: 100%;
+  margin: 1.2rem 0 1.8rem;
+  padding: 18px 22px;
+  background: var(--rr-bg);
+  border: 1px solid var(--rr-border);
+  border-radius: 14px;
+  font-family: system-ui, sans-serif;
+}
+
+.rr-share h3 {
+  font-size: 1.08rem;
+  font-weight: 750;
+  color: var(--rr-text);
+  margin: 0 0 6px;
+}
+
+.rr-share p {
+  font-size: .86rem;
+  color: var(--rr-muted);
+  margin: 0 0 14px;
+}
+
+.rr-share-buttons {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.rr-share-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #e9e7df;
+  border: 1px solid #d3d0c7;
+  border-radius: 9px;
+  padding: 9px 14px;
+  color: #363c42;
+  font-size: .84rem;
+  font-weight: 650;
+  line-height: 1.3;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background .2s, color .2s;
+}
+
+.rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+  color: white;
+}
+
+.rr-share-buttons button:focus-visible {
+  outline: 2px solid #a46c61;
+  outline-offset: 3px;
+}
+
+.rr-share-status {
+  margin: 0 !important;
+  font-size: .78rem !important;
+  overflow-wrap: anywhere;
+}
+
+.rr-share-status:not(:empty) {
+  padding-top: 12px;
+}
+
+/* Dark mode */
+
+body.quarto-dark .rr-share,
+[data-bs-theme="dark"] .rr-share {
+  --rr-bg: #292c30;
+  --rr-text: #f3f4f6;
+  --rr-muted: #b9bec5;
+  --rr-border: #484b50;
+}
+
+body.quarto-dark .rr-share-buttons button,
+[data-bs-theme="dark"] .rr-share-buttons button {
+  background: #373b40;
+  color: #f3f4f6;
+  border-color: #555b61;
+}
+
+body.quarto-dark .rr-share-buttons button:hover,
+[data-bs-theme="dark"] .rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+}
+
+@media (max-width: 600px) {
+  .rr-share {
+    padding: 15px;
+  }
+
+  .rr-share-buttons {
+    gap: 8px;
+  }
+
+  .rr-share-buttons button {
+    padding: 9px 12px;
+    font-size: .8rem;
+  }
+}
+</style>
+
+<section class="rr-share" aria-label="Share this article">
+
+  <h3 class="anchored">Share this article</h3>
+
+  <p>
+    Interested in economic history, industrialization,
+    and the origins of economic prosperity?
+    Share this article with economists, policymakers,
+    entrepreneurs, students, and anyone curious about
+    how societies create wealth.
+  </p>
+
+  <div class="rr-share-buttons">
+
+    <button type="button" data-rr-platform="whatsapp">
+      WhatsApp
+    </button>
+
+    <button type="button" data-rr-platform="facebook">
+      Facebook
+    </button>
+
+    <button type="button" data-rr-platform="linkedin">
+      LinkedIn
+    </button>
+
+    <button type="button" data-rr-platform="x">
+      X
+    </button>
+
+    <button type="button" data-rr-platform="reddit">
+      Reddit
+    </button>
+
+    <button type="button" data-rr-platform="telegram">
+      Telegram
+    </button>
+
+    <button type="button" data-rr-platform="email">
+      Email
+    </button>
+
+    <button type="button" data-rr-platform="copy">
+      Copy Link
+    </button>
+
+  </div>
+
+  <p id="rr-share-status" class="rr-share-status" role="status" aria-live="polite">
+  </p>
+
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  /*
+   * Notebook of Rick Rejeleene
+   * Industrialization Series — Texas
+   */
+
+  const ARTICLE_TITLE =
+    "How Did Texas Become an Industrial Powerhouse?";
+
+  const ARTICLE_DESCRIPTION =
+    "How did Texas transform from a predominantly agricultural " +
+    "economy into a global industrial and technological powerhouse? " +
+    "Explore the role of railroads, petroleum, ports, universities, " +
+    "aerospace, semiconductors, and advanced manufacturing in " +
+    "Texas's economic transformation.\n\n" +
+    "What can Tamil Nadu learn from the industrial history of Texas?";
+
+  const ARTICLE_URL =
+    document.querySelector('link[rel="canonical"]')?.href ||
+    window.location.origin + window.location.pathname;
+
+  const section = document.querySelector(".rr-share");
+
+  if (!section) return;
+
+  const status = section.querySelector("#rr-share-status");
+
+  function setStatus(message) {
+    if (status) {
+      status.textContent = message;
+    }
+  }
+
+  /* Copy only the article URL */
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+
+    document.body.appendChild(textarea);
+
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+
+    let successful = false;
+
+    try {
+      successful = document.execCommand("copy");
+    } catch (error) {
+      successful = false;
+    }
+
+    textarea.remove();
+
+    return successful;
+  }
+
+  async function copyArticleLink() {
+    let successful = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(ARTICLE_URL);
+        successful = true;
+      } catch (error) {
+        successful = fallbackCopy(ARTICLE_URL);
+      }
+    } else {
+      successful = fallbackCopy(ARTICLE_URL);
+    }
+
+    if (successful) {
+      setStatus("✓ Article link copied successfully!");
+    } else {
+      setStatus(
+        "Unable to copy automatically. Link: " + ARTICLE_URL
+      );
+    }
+  }
+
+  /* Sharing destinations */
+
+  const encodedURL = encodeURIComponent(ARTICLE_URL);
+  const encodedTitle = encodeURIComponent(ARTICLE_TITLE);
+
+  const encodedMessage = encodeURIComponent(
+    ARTICLE_TITLE + "\n\n" +
+    ARTICLE_DESCRIPTION + "\n\n" +
+    "By Rick Rejeleene\n\n" +
+    ARTICLE_URL
+  );
+
+  const encodedTweet = encodeURIComponent(
+    "How Did Texas Become an Industrial Powerhouse?\n\n" +
+    "From agriculture and petroleum to aerospace, " +
+    "semiconductors and advanced manufacturing.\n\n" +
+    "What can Tamil Nadu learn from Texas?\n\n" +
+    "#Texas #Industrialization #EconomicHistory #TamilNadu"
+  );
+
+  const shareUrls = {
+    whatsapp:
+      "https://api.whatsapp.com/send?text=" +
+      encodedMessage,
+
+    facebook:
+      "https://www.facebook.com/sharer/sharer.php?u=" +
+      encodedURL,
+
+    linkedin:
+      "https://www.linkedin.com/sharing/share-offsite/?url=" +
+      encodedURL,
+
+    x:
+      "https://twitter.com/intent/tweet?text=" +
+      encodedTweet + "&url=" + encodedURL,
+
+    reddit:
+      "https://www.reddit.com/submit?url=" +
+      encodedURL + "&title=" + encodedTitle,
+
+    telegram:
+      "https://t.me/share/url?url=" +
+      encodedURL + "&text=" + encodedTitle,
+
+    email:
+      "mailto:?subject=" +
+      encodedTitle + "&body=" + encodedMessage
+  };
+
+  /* Handle button clicks */
+
+  section.querySelectorAll("[data-rr-platform]")
+    .forEach(function (button) {
+
+      button.addEventListener("click", function () {
+
+        const platform = button.dataset.rrPlatform;
+
+        if (platform === "copy") {
+          copyArticleLink();
+          return;
+        }
+
+        if (platform === "email") {
+          window.location.href = shareUrls.email;
+          return;
+        }
+
+        const destination = shareUrls[platform];
+
+        if (!destination) {
+          setStatus("Unsupported sharing platform.");
+          return;
+        }
+
+        window.open(
+          destination,
+          "_blank",
+          "noopener,noreferrer"
+        );
+
+      });
+
+    });
+
+})();
+</script>
 <section id="introduction" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
 <p>We are back to Industrialization series. I have covered many countries, on how they jumped from poverty into economic prosperity. Several countries, including Germany, Russia, Japan, South Korea, Taiwan, Singapore, and China, transformed themselves from predominantly agrarian or relatively poor economies into major industrial and technological powers.</p>
@@ -437,7 +784,7 @@ div.csl-indent {
 </figure>
 </div>
 <p>By 2025, the population of Texas had increased to approximately 31.7 million. According to the U.S. Census Bureau, 17.6% of its population during the 2020–2024 period was foreign-born <span class="citation" data-cites="censusTexasPopulation censusTexasQuickFacts"><a href="#ref-censusTexasPopulation" role="doc-biblioref">[50]</a>, <a href="#ref-censusTexasQuickFacts" role="doc-biblioref">[56]</a></span>.</p>
-<p>Perhaps one of the most consequential technological developments in Texas during this period was the commercialization of horizontal drilling and hydraulic fracturing. These technologies enabled petroleum companies to extract oil and natural gas from geological formations that were previously considered commercially unviable, particularly the Barnett Shale, Eagle Ford Shale, and Permian Basin. Between 2000 and 2025, daily petroleum production increased from approximately 1.21 million barrels to 5.76 million barrels, an increase of 376%. The expansion of petroleum production stimulated investment in pipelines, refineries, petrochemicals, drilling equipment, industrial software, transportation, and engineering services. Furthermore, relatively inexpensive natural gas provided chemical manufacturers with an important economic advantage <span class="citation" data-cites="texasMitchell steward2011 eiaTexasOil"><a href="#ref-texasMitchell" role="doc-biblioref">[57]</a>, <a href="#ref-steward2011" role="doc-biblioref">[58]</a>, <a href="#ref-eiaTexasOil" role="doc-biblioref">[59]</a></span>.</p>
+<p>Perhaps one of the most consequential technological developments in Texas during this period was the commercialization of horizontal drilling and hydraulic fracking. These technologies enabled petroleum companies to extract oil and natural gas from geological formations that were previously considered commercially unviable, particularly the Barnett Shale, Eagle Ford Shale, and Permian Basin. Between 2000 and 2025, daily petroleum production increased from approximately 1.21 million barrels to 5.76 million barrels, an increase of 376%. The expansion of petroleum production stimulated investment in pipelines, refineries, petrochemicals, drilling equipment, industrial software, transportation, and engineering services. Furthermore, relatively inexpensive natural gas provided chemical manufacturers with an important economic advantage <span class="citation" data-cites="texasMitchell steward2011 eiaTexasOil"><a href="#ref-texasMitchell" role="doc-biblioref">[57]</a>, <a href="#ref-steward2011" role="doc-biblioref">[58]</a>, <a href="#ref-eiaTexasOil" role="doc-biblioref">[59]</a></span>.</p>
 <p><strong>George Mitchell</strong></p>
 <p>George P. Mitchell, a Texas petroleum entrepreneur, spent years attempting to solve an engineering problem that many petroleum companies considered commercially impractical: extracting natural gas economically from shale rock. Although considerable quantities of natural gas existed within the Barnett Shale in North Texas, conventional extraction methods were inadequate. Mitchell’s company continued experimenting with different drilling and hydraulic fracturing techniques throughout the 1980s and 1990s <span class="citation" data-cites="texasMitchell steward2011"><a href="#ref-texasMitchell" role="doc-biblioref">[57]</a>, <a href="#ref-steward2011" role="doc-biblioref">[58]</a></span>.</p>
 <p>In 1997, an engineer working for Mitchell Energy, Nick Steinsberger, experimented with a relatively inexpensive water-based fracturing technique known as slickwater fracturing. According to former Mitchell Energy executive Dan Steward, the technique reduced fracturing costs from approximately $375,000 per well to $85,000 during the initial experiment <span class="citation" data-cites="steward2011"><a href="#ref-steward2011" role="doc-biblioref">[58]</a></span>.</p>
