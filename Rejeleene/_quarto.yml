@@ -1,4 +1,5 @@
 # _quarto.yml (at the root of your Tamil/ folder)
+
 project:
   type: website
   resources:
@@ -6,19 +7,32 @@ project:
 
 website:
   title: "Notebook of Rick Rejeleene"
-  description: "Science · Engineering · Economic History · Society by Rick Rejeleene."
+
+  site-url: "https://rickrejeleene.me/Tamil/"
+
+  description: >
+    Essays and research by Rick Rejeleene on science,
+    engineering, industrialization, economic history,
+    technological innovation, sociology, and the
+    economic development of Tamil Nadu and the world.
+
+  open-graph: true
+  twitter-card: true
+
   navbar:
     search: true
     background: "#626262"
     foreground: "#e1e1e1"
     right:
       - icon: house-door-fill
-        href: http://rickrejeleene.me/
+        href: https://rickrejeleene.me/
       - icon: facebook
         href: https://facebook.com/whitekangaroo
       - icon: linkedin
         href: https://www.linkedin.com/in/rick1776/
+
 margin-header: subscribe.html
+
 format:
   html:
     theme: cosmo

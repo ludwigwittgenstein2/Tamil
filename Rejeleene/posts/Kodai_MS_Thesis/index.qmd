@@ -1,13 +1,17 @@
 ---
-title: 'Kodai: A Software Architecture and Implementation for Segmentation'
-author: Rick Rejeleene
-date: '2017-08-01'
+title: "Kodai: A Software Architecture and Implementation for Segmentation"
+author: "Rick Rejeleene"
+date: "2017-08-01"
+date-format: "MMMM D, YYYY"
 categories:
-  - Research 
+  - Research
   - Software
   - Python
+  - Machine Learning
+  - Engineering
+  - Computer Science
 draft: false
-description: Master's in Computer Science - Thesis 
+description: "Master's in Computer Science - Thesis"
 ---
 
 # Abstract
@@ -20,10 +24,8 @@ Segmentation models provide qualitative and quantitative methods to improve serv
 
 This thesis explains the implementation of Kodai as a software architecture through segmentation models using a web-based application that implements software engineering methodology to improve revenues and consumer experience. This tool is developed to facilitate segmentation of consumer data based on purchase behavior with the goal of allowing the user to test a hypothesis to address the problem of increasing revenues in supermarkets. Most importantly, the software is reusable and can be adapted horizontally across various industries.
 
-<iframe src="https://digitalcommons.uri.edu/cgi/viewcontent.cgi?article=2114&context=theses" title="foo" width="960" height="500"></iframe>
-
-<a href="https://doi.org/10.23860/thesis-rejeleene-rick-2017"> Download </a> 
-
+- [Read or Download the Thesis](https://digitalcommons.uri.edu/theses/1107/)
+- [DOI: 10.23860/thesis-rejeleene-rick-2017](https://doi.org/10.23860/thesis-rejeleene-rick-2017)
 
 ## Conclusion
 

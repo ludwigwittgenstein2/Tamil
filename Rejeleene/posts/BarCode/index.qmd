@@ -1,15 +1,18 @@
 ---
-title: 'YouTube Video Categorization Using Moviebarcode '
-author: Rick Rejeleene
-date: '2020-12-01'
+title: "YouTube Video Categorization Using Moviebarcode"
+author: "Rick Rejeleene"
+date: "2020-12-01"
+date-format: "MMMM D, YYYY"
 categories:
-  - Research 
+  - Research
   - Software
   - Python
   - Computer Vision
   - Machine Learning
+  - Engineering
+  - Computer Science
 draft: false
-description: A Machine Learning Approach to Video Summarization
+description: "A Machine Learning Approach to Video Summarization"
 ---
 
 <img src="http://rickrejeleene.me/img/blog/others/moviebarcode.png" alt="MovieBarCode" width="800" height="300">

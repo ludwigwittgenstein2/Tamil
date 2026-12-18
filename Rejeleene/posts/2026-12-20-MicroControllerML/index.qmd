@@ -1,0 +1,3518 @@
+---
+title: "Can a Microcontroller Learn?"
+subtitle: "Implementing and Training Neural Networks from Scratch on the Pimoroni Explorer RP2350"
+author: "Rick Rejeleene"
+date: "2026-12-18"
+date-format: "MMMM D, YYYY"
+
+description: >
+  An experimental investigation into on-device neural network
+  training, optimization, and computational constraints using
+  the Pimoroni Explorer RP2350 microcontroller.
+
+categories:
+  - Machine Learning
+  - Neural Networks
+  - Embedded Systems
+  - Electronics
+  - Electrical Engineering
+  - Tutorial
+  - Engineering
+  - TinyML
+
+lang: en
+bibliography: references.bib
+csl: ieee.csl
+format:
+  html:
+    css: article.css
+    page-layout: article
+
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    toc-expand: 1
+    toc-location: left
+
+    number-sections: true
+    number-depth: 2
+
+    smooth-scroll: true
+    link-external-newwindow: true
+
+    fig-cap-location: bottom
+    tbl-cap-location: top
+
+    code-copy: true
+    code-overflow: scroll
+    code-fold: false
+
+    html-math-method: mathjax
+---
+
+```{=html}
+<style>
+/* Share section — Notebook of Rick Rejeleene */
+
+.rr-share {
+  --rr-bg: #f0efe7;
+  --rr-text: #363c42;
+  --rr-muted: #666b70;
+  --rr-accent: #a46c61;
+  --rr-border: #d3d0c7;
+
+  max-width: 100%;
+  margin: 1.2rem 0 1.8rem;
+  padding: 18px 22px;
+  background: var(--rr-bg);
+  border: 1px solid var(--rr-border);
+  border-radius: 14px;
+  font-family: system-ui, sans-serif;
+}
+
+.rr-share h3 {
+  font-size: 1.08rem;
+  font-weight: 750;
+  color: var(--rr-text);
+  margin: 0 0 6px;
+}
+
+.rr-share p {
+  font-size: .86rem;
+  color: var(--rr-muted);
+  margin: 0 0 14px;
+}
+
+.rr-share-buttons {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.rr-share-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #e9e7df;
+  border: 1px solid #d3d0c7;
+  border-radius: 9px;
+  padding: 9px 14px;
+  color: #363c42;
+  font-size: .84rem;
+  font-weight: 650;
+  line-height: 1.3;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background .2s, color .2s;
+}
+
+.rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+  color: white;
+}
+
+.rr-share-buttons button:focus-visible {
+  outline: 2px solid #a46c61;
+  outline-offset: 3px;
+}
+
+.rr-share-status {
+  margin: 0 !important;
+  font-size: .78rem !important;
+  overflow-wrap: anywhere;
+}
+
+.rr-share-status:not(:empty) {
+  padding-top: 12px;
+}
+
+/* Dark mode */
+
+body.quarto-dark .rr-share,
+[data-bs-theme="dark"] .rr-share {
+  --rr-bg: #292c30;
+  --rr-text: #f3f4f6;
+  --rr-muted: #b9bec5;
+  --rr-border: #484b50;
+}
+
+body.quarto-dark .rr-share-buttons button,
+[data-bs-theme="dark"] .rr-share-buttons button {
+  background: #373b40;
+  color: #f3f4f6;
+  border-color: #555b61;
+}
+
+body.quarto-dark .rr-share-buttons button:hover,
+[data-bs-theme="dark"] .rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+}
+
+@media (max-width: 600px) {
+  .rr-share {
+    padding: 15px;
+  }
+
+  .rr-share-buttons {
+    gap: 8px;
+  }
+
+  .rr-share-buttons button {
+    padding: 9px 12px;
+    font-size: .8rem;
+  }
+}
+</style>
+
+<section class="rr-share" aria-label="Share this article">
+
+  <h3>Share this article</h3>
+
+  <p>
+    Interested in machine learning and embedded systems?
+    Share this article with researchers, engineers, students,
+    educators, and anyone curious about how machines learn.
+  </p>
+
+  <div class="rr-share-buttons">
+
+    <button type="button" data-rr-platform="whatsapp">
+      WhatsApp
+    </button>
+
+    <button type="button" data-rr-platform="facebook">
+      Facebook
+    </button>
+
+    <button type="button" data-rr-platform="linkedin">
+      LinkedIn
+    </button>
+
+    <button type="button" data-rr-platform="x">
+      X
+    </button>
+
+    <button type="button" data-rr-platform="reddit">
+      Reddit
+    </button>
+
+    <button type="button" data-rr-platform="telegram">
+      Telegram
+    </button>
+
+    <button type="button" data-rr-platform="email">
+      Email
+    </button>
+
+    <button type="button" data-rr-platform="copy">
+      Copy Link
+    </button>
+
+  </div>
+
+  <p
+    id="rr-share-status"
+    class="rr-share-status"
+    role="status"
+    aria-live="polite">
+  </p>
+
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  const ARTICLE_TITLE =
+    "Can a Microcontroller Learn? Implementing and Training " +
+    "Neural Networks from Scratch on the Pimoroni Explorer RP2350";
+
+  const ARTICLE_DESCRIPTION =
+    "Can a microcontroller with just 520 KB of SRAM learn? " +
+    "Explore neural networks implemented from scratch in " +
+    "MicroPython, nonlinear classification, backpropagation, " +
+    "and optimization algorithms running entirely on a microcontroller.";
+
+  const ARTICLE_URL =
+    document.querySelector('link[rel="canonical"]')?.href ||
+    window.location.origin + window.location.pathname;
+
+  const section = document.querySelector(".rr-share");
+
+  if (!section) return;
+
+  const status = section.querySelector("#rr-share-status");
+
+  function setStatus(message) {
+    if (status) {
+      status.textContent = message;
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+
+    document.body.appendChild(textarea);
+
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+
+    let successful = false;
+
+    try {
+      successful = document.execCommand("copy");
+    } catch (error) {
+      successful = false;
+    }
+
+    textarea.remove();
+
+    return successful;
+  }
+
+  async function copyArticleLink() {
+    let successful = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(ARTICLE_URL);
+        successful = true;
+      } catch (error) {
+        successful = fallbackCopy(ARTICLE_URL);
+      }
+    } else {
+      successful = fallbackCopy(ARTICLE_URL);
+    }
+
+    if (successful) {
+      setStatus("✓ Article link copied successfully!");
+    } else {
+      setStatus(
+        "Unable to copy automatically. Link: " + ARTICLE_URL
+      );
+    }
+  }
+
+  const encodedURL = encodeURIComponent(ARTICLE_URL);
+  const encodedTitle = encodeURIComponent(ARTICLE_TITLE);
+
+  const encodedMessage = encodeURIComponent(
+    ARTICLE_TITLE + "\n\n" +
+    ARTICLE_DESCRIPTION + "\n\n" +
+    "By Rick Rejeleene\n\n" +
+    ARTICLE_URL
+  );
+
+  const encodedTweet = encodeURIComponent(
+    "Can a Microcontroller Learn?\n\n" +
+    "Training neural networks from scratch on a " +
+    "Pimoroni Explorer RP2350 with just 520 KB of SRAM.\n\n" +
+    "#MachineLearning #TinyML #MicroPython #EmbeddedAI"
+  );
+
+  const shareUrls = {
+    whatsapp:
+      "https://api.whatsapp.com/send?text=" +
+      encodedMessage,
+
+    facebook:
+      "https://www.facebook.com/sharer/sharer.php?u=" +
+      encodedURL,
+
+    linkedin:
+      "https://www.linkedin.com/sharing/share-offsite/?url=" +
+      encodedURL,
+
+    x:
+      "https://twitter.com/intent/tweet?text=" +
+      encodedTweet + "&url=" + encodedURL,
+
+    reddit:
+      "https://www.reddit.com/submit?url=" +
+      encodedURL + "&title=" + encodedTitle,
+
+    telegram:
+      "https://t.me/share/url?url=" +
+      encodedURL + "&text=" + encodedTitle,
+
+    email:
+      "mailto:?subject=" +
+      encodedTitle + "&body=" + encodedMessage
+  };
+
+  section.querySelectorAll("[data-rr-platform]")
+    .forEach(function (button) {
+
+      button.addEventListener("click", function () {
+
+        const platform = button.dataset.rrPlatform;
+
+        if (platform === "copy") {
+          copyArticleLink();
+          return;
+        }
+
+        if (platform === "email") {
+          window.location.href = shareUrls.email;
+          return;
+        }
+
+        const destination = shareUrls[platform];
+
+        if (!destination) {
+          setStatus("Unsupported sharing platform.");
+          return;
+        }
+
+        window.open(
+          destination,
+          "_blank",
+          "noopener,noreferrer"
+        );
+
+      });
+
+    });
+
+})();
+</script>
+```
+
+# Introduction
+
+Can a microcontroller learn directly from data, rather than merely execute a previously trained neural network?
+
+This is my first blog post dedicated to Machine Learning (ML) and Artificial Intelligence (AI). In this article, we will
+implement and train neural networks from scratch on the Pimoroni Explorer RP2350 microcontroller.
+
+We will be using the Pimoroni Explorer RP2350 microcontroller, which is based on the Raspberry Pi RP2350 chip. 
+The RP2350 microcontroller features dual processor cores operating at up to 150 MHz and 520 KB of on-chip SRAM[@raspberrypi_rp2350].
+
+The Pimoroni Explorer integrates the RP2350B microcontroller, 16 MB of QSPI flash storage, and a 320 × 240 pixel IPS
+display [@pimoroni_explorer].
+
+## Motivation
+
+The motivation for this experiment emerged from discussions with [Dr. Komahan Boopathy](http://komahanb.github.io/),
+whose research focuses on optimization under uncertainty and the application of adjoint methods to compute design
+sensitivities.
+
+Our discussions revolved around optimization problems with tangible, real-world applications, particularly
+the computational efficiency of large language models.
+
+> Can we dynamically reduce the electrical energy
+> consumed by Large Language Models (LLMs) while
+> preserving the quality of their reasoning?
+
+Let's keep this research question in the background for now. Our scope for this article is much more modest, focusing on training small neural networks on a microcontroller with limited computational and memory resources.
+
+
+## Experimental Platform
+
+For this investigation, we will use the Pimoroni Explorer RP2350, a microcontroller-based development board with
+limited computational and memory resources.
+
+![Pimoroni Explorer RP2350.](../../images/machinelearning/Pimoroni.jpg){#fig-explorer width="80%"}
+
+## Objectives
+
+The primary objectives of this article are
+
+1. Implement neural networks from first principles
+2. Perform training entirely on a microcontroller
+3. Visualize the learning process in real time
+4. Investigate the relationship between network architecture, learning performance and
+   computational requirements
+
+## Scope
+
+This article focuses on small neural networks and
+on-device learning. Energy-aware optimization of
+larger neural networks will be explored in subsequent
+articles.
+
+
+# Technical Background
+
+In this section, we will provide brief description of the technical background necessary to understand the experiments and results presented in this article. 
+
+## Understanding microcontrollers
+
+A Microcontroller is a compact integrated circuit designed to perform computational and control tasks within an embedded system.
+Unlike general-purpose computing systems, which typically consist of separate processors, memory modules, and peripheral controllers, a microcontroller integrates these components into a single chip.
+
+A Typical Microcontroller consists of the following components:
+
+1. Central Processing Unit (CPU)
+2. Random Access Memory (RAM)
+3. Non-volatile memory or interfaces to external storage
+4. General-Purpose Input/Output (GPIO) interfaces
+5. Communication interfaces
+6. Timers and peripheral controllers
+
+Microcontrollers are commonly used in industrial automation, robotics, medical devices, automotive systems, environmental
+monitoring, and consumer electronics. They are generally designed to operate under constraints involving computational throughput, memory availability, electrical power consumption, and physical dimensions.
+
+These constraints make microcontrollers an interesting experimental platform for investigating the computational requirements of
+machine learning algorithms.
+
+![Simplified architecture of a microcontroller.](../../images/machinelearning/microController.png){#fig-microcontroller width="80%"}
+
+## Hardware architecture and specifications
+
+The experimental platform used in this investigation is the Pimoroni Explorer, a development board built around the Raspberry Pi RP2350B microcontroller [@pimoroni_explorer]. The RP2350 architecture provides a dual-core processor configuration,
+with support for Arm Cortex-M33 and Hazard3 RISC-V processor architectures, operating at clock frequencies of up to 150 MHz
+[@raspberrypi_rp2350]. The microcontroller features 520 KB of on-chip Static Random Access Memory (SRAM). The Pimoroni Explorer additionally provides 16 MB of flash storage, an integrated display, programmable buttons, and peripheral interfaces. The primary hardware specifications relevant to our experiments are presented in @tbl-hardware-specifications.
+
+::: {.hardware-specs}
+| Component | Specification |
+|:---|:---|
+| Development board | Pimoroni Explorer |
+| Microcontroller | Raspberry Pi RP2350B |
+| Processor architecture | Arm Cortex-M33 / Hazard3 RISC-V |
+| Processor configuration | Dual-core |
+| Rated clock frequency | **150 MHz** |
+| On-chip SRAM | **520 KB** |
+| Flash storage | **16 MB** |
+| Display | 2.8-inch IPS LCD |
+| Display resolution | 320 × 240 pixels |
+| Connectivity | USB-C, GPIO, I2C, SPI, UART |
+| Supported programming languages | MicroPython, C/C++ |
+
+: Hardware specifications of the Pimoroni Explorer RP2350. {#tbl-hardware-specifications}
+:::
+
+The distinction between flash storage and SRAM is particularly important for neural network training. While flash storage can be
+used to store program instructions, datasets, and trained model parameters, SRAM provides working memory for calculations performed during program execution. 
+
+During neural network training, memory is required not only to store model parameters but also intermediate activations, gradients, input data, and optimizer states. Consequently, the amount of available working memory imposes practical constraints on the size.
+
+## Machine learning on microcontrollers
+
+The application of machine learning algorithms to resource-constrained embedded computing devices is commonly associated with the field of Tiny Machine Learning (TinyML). TinyML seeks to enable intelligent computation on devices with limited processing capabilities, memory, and energy availability.
+
+Examples of machine learning applications on microcontrollers
+include:
+
+- Keyword recognition
+- Gesture recognition
+- Environmental monitoring
+- Anomaly detection
+- Predictive maintenance
+- Sensor-based classification
+- Human activity recognition
+
+A common approach to implementing machine learning on embedded devices involves training a model on a more powerful computational system, such as a workstation or cloud-based server, and subsequently deploying the trained model to the microcontroller. In such a configuration, the microcontroller performs inference using model parameters obtained during an external training process.
+
+In this investigation, however, we adopt a different approach. Rather than transferring a previously trained model to the Pimoroni Explorer, we initialize, train, and evaluate neural networks directly on the microcontroller.
+
+This approach is commonly associated with on-device learning.
+
+![Conventional TinyML vs. On-device learning](../../images/machinelearning/training.png){#fig-training width="80%"}
+
+Our objective is to investigate the mechanisms and computational requirements of learning itself, rather than solely demonstrating the deployment of a trained neural network.
+
+## Training vs Inference 
+
+The operation of a neural network can be broadly divided into two computational processes, training and inference.
+Inference refers to the process of generating predictions from a neural network using an existing set of model parameters.
+
+Given an input vector $\mathbf{x}$ and a set of model parameters $\boldsymbol{\theta}$, the prediction generated by a neural
+network can be expressed as
+$$
+\hat{\mathbf{y}} =
+f(\mathbf{x}; \boldsymbol{\theta})
+$$ {#eq-inference}
+
+where
+- $\mathbf{x}$ represents the input data,
+- $\boldsymbol{\theta}$ represents the weights and biases,
+- $f$ represents the neural network function, and
+- $\hat{\mathbf{y}}$ represents the predicted output.
+
+During inference, the model parameters generally remain unchanged. Training, in contrast, involves determining the model parameters that minimize a predefined loss function.
+
+Given a training dataset
+$$
+\mathcal{D} =
+\{(\mathbf{x}_i,\mathbf{y}_i)\}_{i=1}^{N},
+$$
+
+the learning problem can be formulated as
+
+$$
+\boldsymbol{\theta}^{*}
+=
+\underset{\boldsymbol{\theta}}{\arg\min}
+\frac{1}{N}
+\sum_{i=1}^{N}
+\mathcal{L}
+\left(
+f(\mathbf{x}_i;\boldsymbol{\theta}),
+\mathbf{y}_i
+\right)
+$$ {#eq-training-objective}
+
+where $\mathcal{L}$ represents a loss function that quantifies
+the discrepancy between the predicted and expected outputs.
+
+A gradient-based optimization algorithm iteratively updates
+the model parameters according to
+$$
+\boldsymbol{\theta}_{t+1}
+=
+\boldsymbol{\theta}_{t}
+-
+\eta
+\nabla_{\boldsymbol{\theta}}
+\mathcal{J}(\boldsymbol{\theta}_{t})
+$$ {#eq-parameter-update}
+
+where
+
+- $\eta$ represents the learning rate,
+- $t$ represents the optimization iteration,
+- $\mathcal{J}$ represents the objective function, and
+- $\nabla_{\boldsymbol{\theta}}\mathcal{J}$ represents the
+  gradient of the objective function.
+
+Unlike inference, training requires additional computations to evaluate the loss function, calculate gradients, and update
+model parameters. These additional computations increase both memory requirements and computational workload, making training on resource-constrained devices particularly interesting from an engineering perspective.
+
+![Training involves forward and backward computation, whereas inference ordinarily requires only forward propagation](../../images/machinelearning/stagestraining.png){#fig-trainingvsinference width="80%"}
+
+## Computational and Memory Constraints
+
+Training a neural network requires both computational resources
+and working memory. The resource requirements depend on several factors as
+
+1. Number of network layers
+2. Number of neurons in each layer
+3. Number of trainable parameters
+4. Size of the training dataset
+5. Batch size
+6. Numerical precision
+7. Optimization algorithm
+8. Programming language and runtime environment
+
+### Parameter Complexity
+
+Consider a fully connected neural network consisting of $L$
+trainable layers, where $n_l$ represents the number of neurons
+in layer $l$, and $n_0$ represents the number of input features.
+
+The total number of trainable parameters is given by
+
+$$
+P =
+\sum_{l=1}^{L}
+\left(
+n_{l-1}n_l+n_l
+\right)
+$$ {#eq-parameter-count}
+
+The first term represents the weights connecting consecutive
+layers, while the second term represents the biases. If every parameter is represented using a 32-bit floating-point
+number, the theoretical memory required to store the model parameters is
+
+$$
+M_{\text{parameters}} = 4P
+$$ {#eq-parameter-memory}
+
+where memory is expressed in bytes.
+
+For a network with 10,000 trainable parameters, the theoretical parameter storage requirement is therefore 40,000 bytes,
+or approximately 39.06 KiB.
+
+However, this represents only the memory occupied by the model parameters. During training, additional memory may be required
+to store gradients, intermediate activations, optimizer states, and training data.
+
+The total working memory requirement can be expressed conceptually as
+
+$$
+M_{\text{total}}
+=
+M_{\text{parameters}}
++
+M_{\text{gradients}}
++
+M_{\text{activations}}
++
+M_{\text{optimizer}}
++
+M_{\text{data}}
++
+M_{\text{runtime}}
+$$ {#eq-total-memory}
+
+The actual memory consumption depends on the underlying
+implementation and the efficiency with which intermediate
+computations are stored or reused.
+
+## An Interactive Example: Understanding Parameter Complexity
+
+Consider a fully connected neural network consisting of two
+input features, a single hidden layer containing $h$ neurons,
+and one output neuron.
+
+The total number of weights and biases can be expressed as
+
+$$
+W = 2h + h = 3h
+$$
+
+$$
+B = h + 1
+$$
+
+Therefore, the total number of trainable parameters is
+
+$$
+P = W + B = 4h + 1
+$$
+
+The following interactive visualization demonstrates how
+increasing the number of hidden neurons affects network
+architecture, parameter complexity, and theoretical memory
+requirements.
+
+```{=html}
+<style>
+#nn-calculator {
+    border: 1px solid #b8bec5;
+    border-radius: 12px;
+    padding: 24px;
+    margin: 25px 0;
+}
+
+#nn-calculator svg {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+}
+
+#nn-calculator input[type="range"] {
+    width: 100%;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.nn-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.nn-metric {
+    border: 1px solid #b8bec5;
+    background: rgba(128, 128, 128, 0.06);
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.nn-metric-label {
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+.nn-metric-value {
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 5px;
+}
+
+.nn-equation {
+    text-align: center;
+    font-family: monospace;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+.nn-note {
+    font-size: 12px;
+    opacity: 0.75;
+    margin-top: 10px;
+}
+</style>
+
+<div id="nn-calculator">
+
+    <svg id="nn-diagram"
+         viewBox="0 0 600 340"
+         role="img"
+         aria-label="Interactive neural network architecture">
+    </svg>
+
+    <label for="hidden-neurons">
+        Hidden layer neurons:
+        <strong id="neuron-count">4</strong>
+    </label>
+
+    <input
+        type="range"
+        id="hidden-neurons"
+        min="1"
+        max="64"
+        value="4"
+        step="1"
+    >
+
+    <div class="nn-metrics">
+
+        <div class="nn-metric">
+            <div class="nn-metric-label">
+                Trainable parameters
+            </div>
+            <div class="nn-metric-value"
+                 id="parameter-count">17</div>
+        </div>
+
+        <div class="nn-metric">
+            <div class="nn-metric-label">
+                Float32 parameter memory
+            </div>
+            <div class="nn-metric-value"
+                 id="memory-count">68 bytes</div>
+        </div>
+
+        <div class="nn-metric">
+            <div class="nn-metric-label">
+                Number of weights
+            </div>
+            <div class="nn-metric-value"
+                 id="weight-count">12</div>
+        </div>
+
+        <div class="nn-metric">
+            <div class="nn-metric-label">
+                Number of biases
+            </div>
+            <div class="nn-metric-value"
+                 id="bias-count">5</div>
+        </div>
+
+    </div>
+
+    <div class="nn-equation"
+         id="nn-equation">
+    </div>
+
+    <div class="nn-note"
+         id="nn-display-note">
+    </div>
+
+    <div class="nn-note">
+        Memory estimates represent compact Float32 parameter
+        storage only. Actual training requires additional
+        memory for gradients, activations, optimizer states,
+        data, and runtime allocations.
+    </div>
+
+</div>
+
+<script>
+(() => {
+
+    const root = document.getElementById("nn-calculator");
+
+    const slider = root.querySelector("#hidden-neurons");
+    const svg = root.querySelector("#nn-diagram");
+
+    const NS = "http://www.w3.org/2000/svg";
+
+    function element(type, attributes, content) {
+
+        const node = document.createElementNS(NS, type);
+
+        Object.entries(attributes).forEach(([key, value]) => {
+            node.setAttribute(key, value);
+        });
+
+        if (content !== undefined) {
+            node.textContent = content;
+        }
+
+        svg.appendChild(node);
+
+        return node;
+    }
+
+    function drawLine(x1, y1, x2, y2) {
+
+        element("line", {
+            x1: x1,
+            y1: y1,
+            x2: x2,
+            y2: y2,
+            stroke: "#94a3b8",
+            "stroke-width": 1.2,
+            opacity: 0.55
+        });
+    }
+
+    function drawNeuron(x, y, radius, color, label) {
+
+        element("circle", {
+            cx: x,
+            cy: y,
+            r: radius,
+            fill: color,
+            stroke: "#475569",
+            "stroke-width": 1.5
+        });
+
+        if (label) {
+            element("text", {
+                x: x,
+                y: y + 4,
+                "text-anchor": "middle",
+                "font-size": 13,
+                fill: "#ffffff"
+            }, label);
+        }
+    }
+
+    function drawLabel(x, y, label) {
+
+        element("text", {
+            x: x,
+            y: y,
+            "text-anchor": "middle",
+            "font-size": 14,
+            fill: "currentColor"
+        }, label);
+    }
+
+    function drawNetwork(hidden) {
+
+        svg.replaceChildren();
+
+        const visible = Math.min(hidden, 12);
+
+        const inputY = [120, 220];
+        const outputY = 170;
+        const hiddenY = [];
+
+        for (let i = 0; i < visible; i++) {
+
+            const y = visible === 1
+                ? 170
+                : 55 + i * 230 / (visible - 1);
+
+            hiddenY.push(y);
+        }
+
+        // Connections from input layer to hidden layer
+
+        inputY.forEach(y => {
+            hiddenY.forEach(hy => {
+                drawLine(80, y, 300, hy);
+            });
+        });
+
+        // Connections from hidden layer to output layer
+
+        hiddenY.forEach(hy => {
+            drawLine(300, hy, 520, outputY);
+        });
+
+        // Input neurons
+
+        drawNeuron(80, inputY[0], 20, "#059669", "x₁");
+        drawNeuron(80, inputY[1], 20, "#059669", "x₂");
+
+        // Hidden neurons
+
+        const radius = visible > 8 ? 8 : 15;
+
+        hiddenY.forEach(y => {
+            drawNeuron(300, y, radius, "#2563eb", "");
+        });
+
+        // Output neuron
+
+        drawNeuron(520, outputY, 20, "#7c3aed", "ŷ");
+
+        // Layer labels
+
+        drawLabel(80, 20, "Input layer");
+        drawLabel(300, 20, "Hidden layer");
+        drawLabel(520, 20, "Output layer");
+
+        drawLabel(80, 325, "2 neurons");
+        drawLabel(300, 325, hidden + " neurons");
+        drawLabel(520, 325, "1 neuron");
+    }
+
+    function update() {
+
+        const hidden = Number(slider.value);
+
+        const weights = 3 * hidden;
+        const biases = hidden + 1;
+        const parameters = weights + biases;
+        const memory = parameters * 4;
+
+        root.querySelector("#neuron-count")
+            .textContent = hidden;
+
+        root.querySelector("#parameter-count")
+            .textContent = parameters.toLocaleString();
+
+        root.querySelector("#weight-count")
+            .textContent = weights.toLocaleString();
+
+        root.querySelector("#bias-count")
+            .textContent = biases.toLocaleString();
+
+        root.querySelector("#memory-count")
+            .textContent = memory.toLocaleString() + " bytes";
+
+        root.querySelector("#nn-equation")
+            .textContent =
+            "P = 4(" + hidden + ") + 1 = " + parameters;
+
+        root.querySelector("#nn-display-note")
+            .textContent = hidden > 12
+            ? "The diagram displays 12 representative hidden neurons."
+            : "";
+
+        drawNetwork(hidden);
+    }
+
+    slider.addEventListener("input", update);
+
+    update();
+
+})();
+</script>
+```
+
+As demonstrated in the interactive example, increasing the number
+of hidden neurons increases the number of trainable parameters
+and the corresponding memory requirements linearly for this
+particular network configuration.
+
+However, for neural networks containing multiple hidden layers,
+the relationship between network architecture and parameter
+complexity becomes more substantial, since the number of weights
+between consecutive fully connected layers is determined by the
+product of their respective widths.
+
+## Computational Complexity
+
+For a fully connected neural network, the computational cost
+of a forward pass is approximately proportional to the number
+of connections between its layers,
+
+$$
+C_{\text{forward}}
+=
+\mathcal{O}
+\left(
+\sum_{l=1}^{L}
+n_{l-1}n_l
+\right).
+$$ {#eq-forward-complexity}
+
+Neural network training additionally involves backward propagation
+and parameter updates.
+
+For a dataset containing $N$ samples, trained over $E$ epochs,
+the approximate asymptotic computational complexity of conventional
+dense neural network training is
+
+$$
+C_{\text{training}}
+=
+\mathcal{O}
+\left(
+EN
+\sum_{l=1}^{L}
+n_{l-1}n_l
+\right).
+$$ {#eq-training-complexity}
+
+Although these expressions describe how computation scales with network architecture and dataset size, they do not directly
+predict execution time or electrical energy consumption.
+
+Actual performance also depends on hardware architecture, clock frequency, memory access patterns, numerical operations,
+and software implementation. In subsequent sections, we will investigate these relationships experimentally using the Pimoroni Explorer RP2350.
+
+
+# Mathematical Foundations of Neural Networks
+
+A neural network is a parametrized mathematical function, which learns relationship between input and outputs by minimizing an objective function. Learning involves iteratively adjusting its parameters, namely weights and biases, based on observed data.
+
+## Representation of Training Data
+
+In supervised learning, a training dataset consists of input-output pairs:
+
+$$
+\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{N}
+$$ {#eq-dataset}
+
+where:
+
+- $N$ is the number of training samples.
+- $\mathbf{x}_i \in \mathbb{R}^{d}$ is an input vector with $d$ features.
+- $y_i$ is the corresponding target value.
+
+For binary classification, $y_i \in \{0,1\}$.
+
+The objective of training is to identify model parameters $\theta$ that minimize the average loss over the training dataset:
+
+$$
+\theta^* = \arg\min_{\theta}
+\frac{1}{N}\sum_{i=1}^{N}
+\mathcal{L}(f_{\theta}(\mathbf{x}_i),y_i)
+$$ {#eq-empirical-risk}
+
+Here, $f_{\theta}$ represents the neural network and $\mathcal{L}$ measures the discrepancy between the predicted and actual outputs.
+
+## The Artificial Neuron
+
+An artificial neuron computes a weighted sum of its inputs, adds a bias, and applies an activation function.
+
+$$
+z = \sum_{j=1}^{d} w_j x_j + b
+$$ {#eq-neuron}
+
+The output of the neuron is:
+
+$$
+a = \phi(z)
+$$
+
+In vector notation:
+
+$$
+a = \phi(\mathbf{w}^{T}\mathbf{x}+b)
+$$
+
+where $\mathbf{w}$ represents the weights, $b$ is the bias, and $\phi$ is the activation function.
+
+## Weights and Biases
+
+Weights determine the contribution of individual inputs to a neuron's output, whereas biases allow the activation function to shift independently of the inputs. Together, weights and biases constitute the trainable parameters of a neural network. These parameters are modified during training to minimize the loss function.
+
+## Activation Functions
+
+Activation functions introduce nonlinearity into neural networks, enabling them to represent complex relationships that cannot be captured by linear transformations alone.
+
+### Sigmoid
+
+The sigmoid function maps a real-valued input to the interval $(0,1)$:
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}}
+$$
+
+Its derivative is:
+
+$$
+\sigma'(z)=\sigma(z)(1-\sigma(z))
+$$
+
+We will use the sigmoid function in the output layer for binary classification.
+
+### Hyperbolic Tangent (Tanh)
+
+The hyperbolic tangent function maps inputs to the interval $(-1,1)$:
+
+$$
+\tanh(z)=\frac{e^z-e^{-z}}{e^z+e^{-z}}
+$$
+
+Its derivative is:
+
+$$
+\frac{d}{dz}\tanh(z)=1-\tanh^2(z)
+$$
+
+### Rectified Linear Unit (ReLU)
+
+The ReLU activation function is defined as:
+
+$$
+\operatorname{ReLU}(z)=\max(0,z)
+$$
+
+Its derivative for nonzero inputs is:
+
+$$
+\operatorname{ReLU}'(z)=
+\begin{cases}
+1, & z>0 \\
+0, & z<0
+\end{cases}
+$$
+
+At $z=0$, the derivative is undefined; implementations commonly use zero as a convention.
+
+## Neural Network Architecture
+
+A feedforward neural network consists of an input layer, one or more hidden layers, and an output layer.
+
+For a fully connected layer $l$, the transformation is expressed as:
+
+$$
+\mathbf{z}^{(l)}
+=
+\mathbf{W}^{(l)}\mathbf{a}^{(l-1)}
++\mathbf{b}^{(l)}
+$$
+
+$$
+\mathbf{a}^{(l)}=\phi^{(l)}(\mathbf{z}^{(l)})
+$$
+
+where $\mathbf{W}^{(l)}$ and $\mathbf{b}^{(l)}$ represent the weight matrix and bias vector of layer $l$, respectively.
+
+As an initial example, we will implement a network with two inputs, four hidden neurons, and one output neuron (2–4–1).
+
+The total number of trainable parameters is:
+
+$$
+P=(2\times4+4)+(4\times1+1)=17
+$$
+
+## Forward Propagation
+
+Forward propagation computes the network's prediction by sequentially transforming the input through its layers.
+
+For a neural network with one hidden layer:
+
+$$
+\mathbf{h}=
+\tanh(\mathbf{W}_1\mathbf{x}+\mathbf{b}_1)
+$$
+
+$$
+\hat{y}=
+\sigma(\mathbf{W}_2\mathbf{h}+b_2)
+$$
+
+Here, $\mathbf{h}$ represents the hidden-layer activations and $\hat{y}$ is the predicted probability of the positive class.
+
+## Loss Functions
+
+A loss function quantifies the discrepancy between a model's prediction and the corresponding target value.
+
+### Mean Squared Error
+
+Mean Squared Error (MSE) is commonly used in regression problems:
+
+$$
+\mathcal{L}_{\mathrm{MSE}}=
+\frac{1}{N}\sum_{i=1}^{N}
+(y_i-\hat{y}_i)^2
+$$
+
+### Binary Cross-Entropy
+
+For binary classification, we will primarily use Binary Cross-Entropy (BCE):
+
+$$
+\mathcal{L}_{\mathrm{BCE}}=
+-\frac{1}{N}\sum_{i=1}^{N}
+\left[
+y_i\log(\hat{y}_i)
++(1-y_i)\log(1-\hat{y}_i)
+\right]
+$$ {#eq-bce}
+
+Minimizing this function encourages predicted probabilities to align with their corresponding target labels.
+
+## Backpropagation and the Chain Rule
+
+Backpropagation computes the gradients of the loss function with respect to the network's trainable parameters by recursively applying the chain rule of calculus.
+
+For a weight $w$, the gradient can be expressed as:
+
+$$
+\frac{\partial\mathcal{L}}{\partial w}
+=
+\frac{\partial\mathcal{L}}{\partial a}
+\frac{\partial a}{\partial z}
+\frac{\partial z}{\partial w}
+$$
+
+For an individual training sample, combining a sigmoid output with binary cross-entropy simplifies the output-layer error to:
+
+$$
+\delta_2=\hat{y}-y
+$$
+
+For our network with a Tanh hidden layer, the error propagated to the hidden layer is:
+
+$$
+\boldsymbol{\delta}_1=
+(\mathbf{W}_2^T\delta_2)
+\odot(1-\mathbf{h}^2)
+$$
+
+where $\odot$ denotes element-wise multiplication.
+
+The corresponding weight gradients are:
+
+$$
+\frac{\partial\mathcal{L}}{\partial\mathbf{W}_2}
+=\delta_2\mathbf{h}^T
+$$
+
+$$
+\frac{\partial\mathcal{L}}{\partial\mathbf{W}_1}
+=\boldsymbol{\delta}_1\mathbf{x}^T
+$$
+
+The bias gradients are $\delta_2$ and $\boldsymbol{\delta}_1$, respectively.
+
+These gradients determine how the network's parameters should be adjusted to reduce the loss.
+
+## Gradient Descent
+
+Gradient descent is an iterative optimization algorithm that updates model parameters in the direction opposite to the gradient of the loss function.
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta\nabla_{\theta}\mathcal{L}(\theta_t)
+$$ {#eq-gradient-descent}
+
+where:
+
+- $\theta_t$ represents the parameters at iteration $t$.
+- $\eta$ is the learning rate.
+- $\nabla_{\theta}\mathcal{L}$ is the gradient of the loss function.
+
+The learning rate determines the magnitude of each parameter update.
+
+## Optimization Algorithms
+
+### Stochastic Gradient Descent (SGD)
+
+SGD updates model parameters using the gradient computed from an individual training sample. Mini-batch gradient descent instead uses the average gradient over a subset of training samples.
+
+Both approaches reduce the need to process the entire dataset before performing a parameter update.
+
+### Momentum
+
+Momentum incorporates information from previous gradients to accelerate optimization and reduce oscillations.
+
+$$
+\mathbf{v}_t=
+\beta\mathbf{v}_{t-1}
++\nabla_{\theta}\mathcal{L}(\theta_t)
+$$
+
+$$
+\theta_{t+1}=\theta_t-\eta\mathbf{v}_t
+$$
+
+where $\beta$ controls the contribution of previous gradients.
+
+### Adam
+
+Adaptive Moment Estimation (Adam) maintains exponentially weighted estimates of both the first and second moments of the gradients.
+
+Given the gradient $\mathbf{g}_t$:
+
+$$
+\mathbf{m}_t=
+\beta_1\mathbf{m}_{t-1}+(1-\beta_1)\mathbf{g}_t
+$$
+
+$$
+\mathbf{v}_t=
+\beta_2\mathbf{v}_{t-1}+(1-\beta_2)\mathbf{g}_t^2
+$$
+
+After bias correction:
+
+$$
+\hat{\mathbf{m}}_t=
+\frac{\mathbf{m}_t}{1-\beta_1^t},
+\qquad
+\hat{\mathbf{v}}_t=
+\frac{\mathbf{v}_t}{1-\beta_2^t}
+$$
+
+The parameters are updated as:
+
+$$
+\theta_{t+1}=
+\theta_t-
+\eta
+\frac{\hat{\mathbf{m}}_t}
+{\sqrt{\hat{\mathbf{v}}_t}+\epsilon}
+$$
+
+Unlike standard SGD, Adam requires additional memory to maintain optimizer states. This introduces a computational and memory trade-off that is particularly relevant when training neural networks on resource-constrained microcontrollers.
+
+
+![Neural Network with Weights, Biases and Activation Function](../../images/machinelearning/neuralnetwork.png){#fig-neuralnetwork width="80%"}
+
+In the following section, we will translate these mathematical formulations into executable MicroPython code, implementing the neural network and its training procedure directly on the Pimoroni Explorer RP2350.
+
+
+# Implementing Neural Networks from First Principles on the Pimoroni Explorer RP2350
+
+Having established the mathematical foundations of neural networks, we now translate these formulations into a computational implementation on the Pimoroni Explorer RP2350.
+
+The network is implemented in MicroPython without relying on external numerical computing or machine learning libraries. 
+All forward propagation, loss calculation, backpropagation, and parameter optimization operations are explicitly implemented.
+
+We use a USB-C cable to transfer source code to the Pimoroni Explorer and retrieve experimental results. The laptop is used solely for code transfer and result retrieval; all training and inference computations are performed directly on the microcontroller.
+
+![Pimoroni connected using USB-C](../../images/machinelearning/PimoroniTurnedOn.png){#fig-connected width="80%"}
+
+## Software Environment
+
+The implementation uses MicroPython and its native mathematical, timing, and memory management functions. The laptop serves as the development interface for transferring source code and retrieving experimental results. All neural network training and inference operations are performed directly on the RP2350 microcontroller.
+
+Before implementing the neural network, we verify the MicroPython environment and LCD functionality by displaying an initialization message.
+
+```{.python filename="display_test.py"}
+from explorer import display, BLACK, WHITE
+
+# Select and clear the display layer
+display.set_layer(0)
+display.set_pen(BLACK)
+display.clear()
+
+# Display the initialization message
+display.set_pen(WHITE)
+display.text("Neural Network Lab", 10, 20, scale=2)
+
+# Refresh the LCD
+display.update()
+```
+
+![Initialization of the neural network experimental environment on the Pimoroni Explorer RP2350.](../../images/machinelearning/PimoroniNeuralNetworkLab.png){#fig-neuralnetworklab width="80%"}
+
+## Neural Network Representation
+
+Following the previously described 2–4–1 architecture, we define the network dimensions and training dataset using native MicroPython data structures.
+
+```{.python}
+# Network architecture
+INPUTS = 2
+HIDDEN = 4
+OUTPUTS = 1
+
+# XOR training dataset
+DATA = [
+    (0, 0, 0),
+    (0, 1, 1),
+    (1, 0, 1),
+    (1, 1, 0)
+]
+```
+
+Each tuple contains two input features and the corresponding target label. The dataset is stored directly in memory without requiring external numerical computing libraries.
+
+## Initialization of Weights and Biases
+
+The initial parameters are assigned small, non-identical values to break symmetry between hidden neurons. A fixed initialization is used for the preliminary experiment to ensure reproducibility.
+
+```{.python}
+# Input-to-hidden weights
+w = [
+    [0.2, -0.5],
+    [-0.3, 0.8],
+    [0.7, 0.4],
+    [-0.6, -0.2]
+]
+
+# Hidden-layer biases
+b = [0.1, -0.1, 0.2, -0.2]
+
+# Hidden-to-output weights
+v = [0.3, -0.4, 0.5, -0.2]
+
+# Output-layer bias
+c = 0.0
+```
+Subsequent experiments will investigate the effect of different random initializations.
+
+## Implementation of Activation Functions
+
+The hidden layer uses the hyperbolic tangent activation function, while the output layer uses the sigmoid function for binary classification.
+
+```{.python}
+import math
+
+def tanh(z):
+    return math.tanh(z)
+
+def sigmoid(z):
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+
+    e = math.exp(z)
+    return e / (1.0 + e)
+```
+
+The sigmoid function is implemented using a numerically stable formulation to prevent exponential overflow for large negative inputs.
+
+## Implementation of Forward Propagation
+
+Forward propagation is implemented using elementary arithmetic operations and mathematical functions available in MicroPython.
+
+```{.python}
+def forward(x1, x2):
+
+    # Hidden-layer activations
+    h = [
+        tanh(w[i][0] * x1 +
+             w[i][1] * x2 + b[i])
+        for i in range(HIDDEN)
+    ]
+
+    # Output-layer weighted sum
+    z = c + sum(
+        v[i] * h[i]
+        for i in range(HIDDEN)
+    )
+
+    # Predicted probability
+    p = sigmoid(z)
+
+    return h, p
+```
+
+Both the hidden-layer activations and the predicted probability are retained for subsequent gradient computation.
+
+## Implementation of the Loss Function
+
+Binary cross-entropy is used to quantify the discrepancy between predicted probabilities and target labels.
+
+```{.python}
+def binary_cross_entropy(target, prediction):
+
+    epsilon = 1e-7
+
+    p = max(epsilon,
+            min(1.0 - epsilon, prediction))
+
+    return -(
+        target * math.log(p) +
+        (1 - target) * math.log(1 - p)
+    )
+```
+
+Predicted probabilities are clipped to avoid numerical errors arising from the logarithm of zero.
+
+## Implementation of Backpropagation
+
+The gradients of the loss function with respect to the weights and biases are computed analytically using the chain rule. Rather than relying on automatic differentiation, our implementation explicitly calculates the output-layer and hidden-layer errors.
+
+```{.python}
+def backward(x1, x2, target):
+
+    h, p = forward(x1, x2)
+
+    # Output-layer error
+    delta_out = p - target
+
+    # Hidden-layer errors
+    delta_hidden = [
+        delta_out * v[i] * (1.0 - h[i] ** 2)
+        for i in range(HIDDEN)
+    ]
+
+    return h, delta_out, delta_hidden
+```
+
+## Implementation of the Optimization Algorithm
+
+Stochastic gradient descent is used to update the network parameters after processing each training sample.
+
+```{.python}
+LR = 0.15
+
+def train_one(x1, x2, target):
+
+    global c
+
+    h, delta_out, delta_hidden = backward(
+        x1, x2, target
+    )
+
+    for i in range(HIDDEN):
+
+        # Update output-layer weights
+        v[i] -= LR * delta_out * h[i]
+
+        # Update input-to-hidden weights
+        w[i][0] -= LR * delta_hidden[i] * x1
+        w[i][1] -= LR * delta_hidden[i] * x2
+
+        # Update hidden-layer biases
+        b[i] -= LR * delta_hidden[i]
+
+    # Update output-layer bias
+    c -= LR * delta_out
+```
+
+The gradients are computed before modifying the corresponding network parameters.
+
+## Implementation of Evaluation Metrics
+
+The network's performance is evaluated using mean binary cross-entropy and classification accuracy.
+
+```{.python}
+def evaluate():
+
+    total_loss = 0.0
+    correct = 0
+    predictions = []
+
+    for x1, x2, target in DATA:
+
+        _, p = forward(x1, x2)
+
+        total_loss += binary_cross_entropy(
+            target, p
+        )
+
+        predicted_class = int(p >= 0.5)
+
+        correct += int(predicted_class == target)
+
+        predictions.append(p)
+
+    loss = total_loss / len(DATA)
+    accuracy = correct / len(DATA)
+
+    return loss, accuracy, predictions
+```
+
+## Implementation of the Training Loop
+
+During each training epoch, the network processes all training samples, computes gradients, and updates its parameters. Loss and classification accuracy are recorded periodically to monitor convergence.
+
+```{.python}
+import time
+
+EPOCHS = 500
+
+def train():
+
+    training_us = 0
+
+    # Evaluate the network before training
+    render(0, 0)
+
+    # Allow the initial state to be observed
+    time.sleep(1)
+
+    for epoch in range(1, EPOCHS + 1):
+
+        start = time.ticks_us()
+
+        for x1, x2, target in DATA:
+            train_one(x1, x2, target)
+
+        training_us += time.ticks_diff(
+            time.ticks_us(), start
+        )
+
+        # Evaluate every 25 epochs
+        if epoch % 25 == 0 or epoch == EPOCHS:
+
+            render(
+                epoch,
+                training_us / 1000
+            )
+```
+
+Training time is measured independently of performance evaluation, LCD rendering, and serial communication.
+
+## On-Device Visualization
+
+The integrated LCD of the Pimoroni Explorer is used to display training progress, predicted probabilities, classification accuracy, and elapsed training time.
+
+```{.python}
+from explorer import display, BLACK, WHITE
+
+GREEN = display.create_pen(70, 235, 150)
+RED = display.create_pen(255, 120, 100)
+CYAN = display.create_pen(110, 220, 255)
+
+def render(epoch, training_ms):
+
+    loss, accuracy, predictions = evaluate()
+
+    display.set_layer(0)
+    display.set_pen(BLACK)
+    display.clear()
+
+    display.set_pen(CYAN)
+    display.text(
+        "XOR Neural Network",
+        10, 10, scale=2
+    )
+
+    display.set_pen(WHITE)
+
+    display.text(
+        "Epoch: %d/%d" % (epoch, EPOCHS),
+        10, 35, scale=2
+    )
+
+    display.text(
+        "Loss: %.4f" % loss,
+        10, 55, scale=2
+    )
+
+    display.text(
+        "Accuracy: %.1f%%" % (accuracy * 100),
+        10, 75, scale=2
+    )
+
+    display.text(
+        "Train: %.2f ms" % training_ms,
+        10, 95, scale=2
+    )
+
+    display.set_pen(CYAN)
+    display.text(
+        "IN   TARGET   P(1)",
+        10, 120, scale=2
+    )
+
+    for i, (x1, x2, target) in enumerate(DATA):
+
+        p = predictions[i]
+        predicted_class = int(p >= 0.5)
+
+        if predicted_class == target:
+            display.set_pen(GREEN)
+        else:
+            display.set_pen(RED)
+
+        display.text(
+            "%d%d      %d     %.3f" % (
+                x1, x2, target, p
+            ),
+            10, 140 + i * 20,
+            scale=2
+        )
+
+    display.update()
+
+    # Record experimental results via USB
+    print(epoch, loss, accuracy,
+          training_ms, predictions)
+```
+
+Correct classifications are displayed in green, while incorrect classifications are displayed in red. Experimental measurements are also transmitted through the USB serial interface for subsequent analysis.
+
+### Executing the Neural Network
+
+After defining the network architecture, parameters, mathematical operations, and visualization functions, the training procedure is initiated.
+
+```{.python}
+# Clear the existing display layer
+display.set_layer(1)
+display.set_pen(BLACK)
+display.clear()
+
+display.set_font("bitmap8")
+
+# Execute neural network training
+train()
+```
+
+The complete training process, including forward propagation, backpropagation, parameter optimization, and evaluation, is performed directly on the microcontroller.
+
+# Experiments and Results
+
+## Experiment 1: Learning XOR on a Microcontroller
+
+The objective of this experiment is to determine whether a neural network can learn a nonlinear Boolean function through gradient-based optimization performed entirely on the RP2350 microcontroller.
+
+A 2–4–1 neural network containing 17 trainable parameters was trained on the XOR truth table for 500 epochs using stochastic gradient descent with a learning rate of 0.15.
+
+```{.python}
+"""Experiment 1: Train a 2-4-1 neural network on the Pimoroni Explorer.
+"""
+import math
+import time
+import gc
+import machine
+from explorer import display, BLACK, WHITE
+
+DATA = [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0)]
+HIDDEN = 4
+EPOCHS = 500
+LR = 0.15
+LOG_EVERY = 25
+
+# Fixed initialization for the reproducible pilot experiment.
+w = [[0.2, -0.5], [-0.3, 0.8], [0.7, 0.4], [-0.6, -0.2]]
+b = [0.1, -0.1, 0.2, -0.2]
+v = [0.3, -0.4, 0.5, -0.2]
+c = 0.0
+
+def sigmoid(z):
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+    q = math.exp(z)
+    return q / (1.0 + q)
+
+# A fallback is provided for firmware without math.tanh.
+def tanh_fallback(z):
+    q = math.exp(-2.0 * abs(z))
+    value = (1.0 - q) / (1.0 + q)
+    return value if z >= 0 else -value
+
+tanh = getattr(math, "tanh", tanh_fallback)
+
+def forward(x1, x2):
+    h = [tanh(w[i][0]*x1 + w[i][1]*x2 + b[i])
+         for i in range(HIDDEN)]
+    p = sigmoid(c + sum(v[i]*h[i] for i in range(HIDDEN)))
+    return h, p
+
+def backward(x1, x2, target):
+    h, p = forward(x1, x2)
+    d = p - target
+    dh = [d*v[i]*(1.0-h[i]*h[i]) for i in range(HIDDEN)]
+    return h, d, dh
+
+def train_one(x1, x2, target):
+    global c
+    h, d, dh = backward(x1, x2, target)
+    for i in range(HIDDEN):
+        v[i] -= LR*d*h[i]
+        w[i][0] -= LR*dh[i]*x1
+        w[i][1] -= LR*dh[i]*x2
+        b[i] -= LR*dh[i]
+    c -= LR*d
+
+def evaluate():
+    loss, correct, preds = 0.0, 0, []
+    for x1, x2, target in DATA:
+        _, p = forward(x1, x2)
+        q = max(1e-7, min(1.0-1e-7, p))
+        loss -= target*math.log(q) + (1-target)*math.log(1-q)
+        correct += int(int(p >= 0.5) == target)
+        preds.append(p)
+    return loss/len(DATA), correct, preds
+
+GREEN = display.create_pen(70,235,150)
+RED = display.create_pen(255,120,100)
+CYAN = display.create_pen(110,220,255)
+
+def line(text, y, pen=WHITE):
+    display.set_pen(pen)
+    display.text(text, 10, y, scale=2)
+
+def render(epoch, train_us, metrics):
+    loss, correct, preds = metrics
+    display.set_layer(0)
+    display.set_pen(BLACK)
+    display.clear()
+    title = "XOR: BEFORE" if epoch == 0 else (
+        "XOR: FINAL" if epoch == EPOCHS else "XOR: TRAINING")
+    line(title, 8, CYAN)
+    line("Epoch: %d/%d" % (epoch, EPOCHS), 32)
+    line("Loss: %.4f" % loss, 52)
+    line("Correct: %d/4" % correct, 72,
+         GREEN if correct == 4 else WHITE)
+    line("Train: %.1f ms" % (train_us/1000), 92)
+    line("IN  Y   P(1)", 116, CYAN)
+    for i, (x1, x2, target) in enumerate(DATA):
+        p = preds[i]
+        pen = GREEN if int(p >= 0.5) == target else RED
+        line("%d%d  %d   %.4f" % (x1, x2, target, p),
+             136+i*20, pen)
+    display.update()
+
+def log(epoch, train_us, metrics):
+    loss, correct, preds = metrics
+    print("%d,%.8f,%d,%.3f,%.6f,%.6f,%.6f,%.6f" %
+          (epoch, loss, correct, train_us/1000,
+           preds[0], preds[1], preds[2], preds[3]))
+
+# Clear the factory menu on the second display layer.
+display.set_layer(1)
+display.set_pen(BLACK)
+display.clear()
+display.set_font("bitmap8")
+
+gc.collect()
+heap_before = gc.mem_free()
+print("CPU_HZ", machine.freq())
+print("HEAP_FREE_BEFORE_BYTES", heap_before)
+print("ARCHITECTURE 2-4-1; PARAMETERS 17; LR", LR)
+print("epoch,bce,correct_of_4,train_ms,p00,p01,p10,p11")
+
+train_us = 0
+initial = evaluate()
+render(0, train_us, initial)
+log(0, train_us, initial)
+time.sleep(10)  # Photograph the untrained network now.
+
+for epoch in range(1, EPOCHS+1):
+    start = time.ticks_us()
+    for x1, x2, target in DATA:
+        train_one(x1, x2, target)
+    train_us += time.ticks_diff(time.ticks_us(), start)
+    if epoch % LOG_EVERY == 0 or epoch == EPOCHS:
+        metrics = evaluate()
+        render(epoch, train_us, metrics)
+        log(epoch, train_us, metrics)
+        if epoch != EPOCHS:
+            time.sleep(0.15)  # Not included in training time.
+
+gc.collect()
+print("HEAP_FREE_AFTER_BYTES", gc.mem_free())
+print("END OF EXPERIMENT")
+```
+### Results
+
+The neural network correctly classified all four XOR input combinations by epoch 75, corresponding to 499.595 milliseconds of cumulative training time. After 500 epochs, the binary cross-entropy loss decreased from 0.697710 to 0.009458, representing a reduction of 98.64%.
+
+::: {#fig-xor-experiment layout-ncol=2}
+
+![Before training (Epoch 0).](../../images/machinelearning/xor1.png)
+
+![During training (Epoch 425).](../../images/machinelearning/xor2.png)
+
+Neural network training directly on the Pimoroni Explorer RP2350.
+
+:::
+
+![Evolution of binary cross-entropy loss and classification accuracy during on-device neural network training. Measurements were recorded every 25 epochs.](../../images/machinelearning/xor_convergence.png){#fig-xor-convergence width="100%"}
+
+::: {#fig-xor-video}
+
+{{< video ../../images/machinelearning/xortraining.mp4 width="420" >}}
+
+Real-time visualization of neural network training on the Pimoroni Explorer RP2350.
+
+:::
+
+![Final Results](../../images/machinelearning/xor3.png){#fig-xor-finalResults width="100%"}
+
+::: {.experiment-table}
+
+| Metric | Result |
+|---|---:|
+| **Learning Performance** | |
+| Classification accuracy | 25% → **100%** |
+| Binary cross-entropy | 0.697710 → 0.009458 |
+| Reduction in loss | **98.64%** |
+| **Computational Performance** | |
+| First recorded 100% accuracy | Epoch 75 |
+| Time to first recorded 100% accuracy | 499.595 ms |
+| Total training duration | 3,226.204 ms |
+| Mean training duration per epoch | 6.452 ms |
+| **Memory Utilization** | |
+| Available heap before training | 120,048 bytes |
+| Available heap after training | 119,536 bytes |
+
+: Experimental results for on-device XOR learning. {#tbl-xor-results}
+
+:::
+
+The predicted probabilities before and after training are presented in @tbl-xor-predictions.
+
+::: {.experiment-table .prediction-table}
+
+| Input | Target | Before Training | After Training |
+|:---:|:---:|---:|---:|
+| (0, 0) | 0 | [0.551796]{.incorrect} | [0.002174]{.correct} |
+| (0, 1) | 1 | [0.497196]{.incorrect} | [0.989135]{.correct} |
+| (1, 0) | 1 | [0.674878]{.correct} | [0.989617]{.correct} |
+| (1, 1) | 0 | [0.591939]{.incorrect} | [0.014194]{.correct} |
+
+: Predicted probabilities of the positive class before and after training. Classification threshold: 0.5. {#tbl-xor-predictions}
+
+:::
+
+### Interpretation
+
+The results demonstrate that the RP2350 can independently train a small neural network to represent a nonlinear Boolean function. Although perfect classification accuracy was first observed at epoch 75, the loss continued to decrease throughout training as the predicted probabilities became more consistent with the target labels. Training duration excludes visualization, periodic evaluation, and serial communication. The measured net decrease of 512 bytes in available MicroPython heap does not represent peak training memory consumption. As the complete XOR truth table was used for both training and evaluation, these results demonstrate successful fitting rather than generalization to unseen data. Furthermore, the experiment represents a single run with fixed parameter initialization.
+
+## Experiment 2: Building an Interactive Neural Network Laboratory
+
+
+The previous experiment demonstrated that a microcontroller can learn a nonlinear Boolean function through gradient-based
+optimization. We now extend this implementation into a reusable, interactive machine learning laboratory capable
+of training configurable neural network architectures directly on the Pimoroni Explorer RP2350. The laboratory supports configurable network architectures, activation functions, optimization algorithms, learning rates,
+batch sizes, and training epochs through the physical buttons of the microcontroller.
+
+![Interactive neural network configuration interface on 
+the Pimoroni Explorer RP2350.](../../images/machinelearning/pretrainingsettings.png){#fig-tinyml-interface width="75%"}
+
+### Implementation
+
+The neural network framework implements fully connected layers, forward propagation, backpropagation, binary cross-entropy,
+mini-batch training, and three optimization algorithms: stochastic gradient descent (SGD), Momentum, and Adam.
+
+The complete implementation is provided below.
+
+::: {.callout-note collapse="true" appearance="minimal" icon=false}
+
+## MicroPython Source Code
+
+```{.python filename="experiment_02_interactive_lab.py"}
+"""Experiment 2: Interactive neural network laboratory.
+Run on the Pimoroni Explorer RP2350 in Thonny.
+Training, inference and visualization run on the microcontroller.
+"""
+import math
+import time
+import gc
+
+# ---------- Reproducibility ----------
+def index_order(n):
+    # One byte per sample for the lab's 128 training examples.
+    if n > 256:
+        return list(range(n))
+    order = bytearray(n)
+    for i in range(n):
+        order[i] = i
+    return order
+
+class RNG:
+    def __init__(self, seed):
+        self.state = seed
+    def unit(self):
+        self.state = (1664525*self.state + 1013904223) & 0xffffffff
+        return self.state / 4294967296.0
+    def uniform(self, lo, hi):
+        return lo + (hi-lo)*self.unit()
+    def shuffle(self, items):
+        for i in range(len(items)-1, 0, -1):
+            j = int(self.unit()*(i+1))
+            items[i], items[j] = items[j], items[i]
+
+# ---------- Activations ----------
+def sigmoid(z):
+    if z >= 0:
+        return 1.0/(1.0+math.exp(-z))
+    e = math.exp(z)
+    return e/(1.0+e)
+
+def tanh_fallback(z):
+    e = math.exp(-2.0*abs(z))
+    a = (1.0-e)/(1.0+e)
+    return a if z >= 0 else -a
+
+tanh = getattr(math, "tanh", tanh_fallback)
+
+def activate(z, name):
+    if name == "tanh":
+        return tanh(z)
+    if name == "relu":
+        return max(0.0, z)
+    if name == "sigmoid":
+        return sigmoid(z)
+    return z
+
+def derivative(a, name):
+    if name == "tanh":
+        return 1.0-a*a
+    if name == "relu":
+        return 1.0 if a > 0 else 0.0
+    if name == "sigmoid":
+        return a*(1.0-a)
+    return 1.0
+
+# ---------- Reusable dense layer ----------
+class Dense:
+    def __init__(self, inputs, units, activation="linear"):
+        if inputs < 1 or units < 1:
+            raise ValueError("Layer widths must be positive")
+        if activation not in ("linear", "tanh", "relu", "sigmoid"):
+            raise ValueError("Unsupported activation")
+        self.inputs, self.units = inputs, units
+        self.activation = activation
+        self.params = None
+        self.grad = None
+
+    def init(self, rng):
+        n = self.inputs
+        limit = math.sqrt(6.0/(n+self.units))
+        # Flat rows: input weights followed by each neuron's bias.
+        self.params = []
+        for _ in range(self.units):
+            self.params.extend([rng.uniform(-limit, limit) for _ in range(n)])
+            self.params.append(0.0)
+        self.grad = [0.0]*len(self.params)
+        self.output = [0.0]*self.units
+        self.dx = [0.0]*n
+
+    def forward(self, x, cache=False):
+        n = self.inputs
+        a = self.output
+        for j in range(self.units):
+            k = j*(n+1)
+            z = self.params[k+n]
+            for i in range(n):
+                z += self.params[k+i]*x[i]
+            a[j] = activate(z, self.activation)
+        if cache:
+            self.x, self.a = x, a
+        return a
+
+    def backward(self, upstream, fused=False):
+        n = self.inputs
+        dx = self.dx
+        for i in range(n):
+            dx[i] = 0.0
+        for j in range(self.units):
+            dz = upstream[j]
+            if not fused:
+                dz *= derivative(self.a[j], self.activation)
+            k = j*(n+1)
+            for i in range(n):
+                self.grad[k+i] += dz*self.x[i]
+                dx[i] += dz*self.params[k+i]
+            self.grad[k+n] += dz
+        return dx
+
+    def zero_grad(self):
+        for i in range(len(self.grad)):
+            self.grad[i] = 0.0
+
+# ---------- Optimizers ----------
+class SGD:
+    def __init__(self, lr=0.1):
+        self.lr = lr
+    def bind(self, layers):
+        pass
+    def step(self, layers, batch_size):
+        for layer in layers:
+            for i in range(len(layer.params)):
+                layer.params[i] -= self.lr*layer.grad[i]/batch_size
+
+class Momentum:
+    def __init__(self, lr=0.05, beta=0.9):
+        self.lr, self.beta = lr, beta
+    def bind(self, layers):
+        self.v = [[0.0]*len(l.params) for l in layers]
+    def step(self, layers, batch_size):
+        for k, layer in enumerate(layers):
+            v = self.v[k]
+            for i in range(len(layer.params)):
+                g = layer.grad[i]/batch_size
+                v[i] = self.beta*v[i]+g
+                layer.params[i] -= self.lr*v[i]
+
+class Adam:
+    def __init__(self, lr=0.01, beta1=0.9, beta2=0.999, eps=1e-8):
+        self.lr, self.b1, self.b2, self.eps = lr, beta1, beta2, eps
+    def bind(self, layers):
+        self.m = [[0.0]*len(l.params) for l in layers]
+        self.v = [[0.0]*len(l.params) for l in layers]
+        self.t = 0
+    def step(self, layers, batch_size):
+        self.t += 1
+        c1 = 1.0-self.b1**self.t
+        c2 = 1.0-self.b2**self.t
+        for k, layer in enumerate(layers):
+            m, v = self.m[k], self.v[k]
+            for i in range(len(layer.params)):
+                g = layer.grad[i]/batch_size
+                m[i] = self.b1*m[i]+(1.0-self.b1)*g
+                v[i] = self.b2*v[i]+(1.0-self.b2)*g*g
+                layer.params[i] -= self.lr*(m[i]/c1)/(math.sqrt(v[i]/c2)+self.eps)
+
+# ---------- Binary classification model ----------
+class BinaryCrossEntropy:
+    def value(self, y, p):
+        q = max(1e-7, min(1.0-1e-7, p))
+        return -(y*math.log(q)+(1-y)*math.log(1-q))
+
+class Sequential:
+    def __init__(self, layers, seed=42):
+        if not layers:
+            raise ValueError("At least one layer is required")
+        for i in range(1, len(layers)):
+            if layers[i-1].units != layers[i].inputs:
+                raise ValueError("Incompatible layer shapes")
+        if layers[-1].units != 1 or layers[-1].activation != "sigmoid":
+            raise ValueError("Binary classifier needs one sigmoid output")
+        self.layers = layers
+        rng = RNG(seed)
+        for layer in layers:
+            layer.init(rng)
+
+    def compile(self, optimizer, loss):
+        self.optimizer, self.loss = optimizer, loss
+        self.optimizer.bind(self.layers)
+
+    def parameter_count(self):
+        return sum(len(l.params) for l in self.layers)
+
+    def predict(self, x, cache=False):
+        for layer in self.layers:
+            x = layer.forward(x, cache)
+        return x[0]
+
+    def zero_grad(self):
+        for layer in self.layers:
+            layer.zero_grad()
+
+    def accumulate(self, x, y):
+        p = self.predict(x, True)
+        # Fused sigmoid + BCE logit gradient.
+        upstream = [p-y]
+        for j in range(len(self.layers)-1, -1, -1):
+            upstream = self.layers[j].backward(
+                upstream, fused=(j == len(self.layers)-1))
+
+    def evaluate(self, data):
+        loss, correct = 0.0, 0
+        for x, y in data:
+            p = self.predict(x)
+            loss += self.loss.value(y, p)
+            correct += int(int(p >= 0.5) == y)
+        return loss/len(data), correct/len(data)
+
+    def gradient_check(self, x, y, epsilon=0.001, max_per_layer=None):
+        self.zero_grad()
+        self.accumulate(x, y)
+        largest = 0.0
+        for layer in self.layers:
+            stride = 1 if max_per_layer is None else max(1, (len(layer.params)+max_per_layer-1)//max_per_layer)
+            for i in range(0, len(layer.params), stride):
+                old = layer.params[i]
+                layer.params[i] = old+epsilon
+                plus = self.loss.value(y, self.predict(x))
+                layer.params[i] = old-epsilon
+                minus = self.loss.value(y, self.predict(x))
+                layer.params[i] = old
+                numerical = (plus-minus)/(2*epsilon)
+                largest = max(largest, abs(numerical-layer.grad[i]))
+        self.zero_grad()
+        return largest
+
+    def fit(self, train_data, validation_data, epochs=100,
+            batch_size=8, report_every=10, shuffle_seed=33, callback=None):
+        if batch_size < 1 or epochs < 1 or report_every < 1:
+            raise ValueError("Invalid training configuration")
+        gc.collect()
+        order = index_order(len(train_data))
+        rng = RNG(shuffle_seed)
+        total_us = 0
+        if callback:
+            callback(0, self.evaluate(train_data),
+                     self.evaluate(validation_data), total_us)
+        for epoch in range(1, epochs+1):
+            start = time.ticks_us()
+            rng.shuffle(order)
+            for start_i in range(0, len(order), batch_size):
+                self.zero_grad()
+                end_i = min(start_i+batch_size, len(order))
+                for i in range(start_i, end_i):
+                    x, y = train_data[order[i]]
+                    self.accumulate(x, y)
+                self.optimizer.step(self.layers, end_i-start_i)
+            total_us += time.ticks_diff(time.ticks_us(), start)
+            if callback and (epoch % report_every == 0 or epoch == epochs):
+                callback(epoch, self.evaluate(train_data),
+                         self.evaluate(validation_data), total_us)
+        return total_us
+
+# ---------- Synthetic datasets ----------
+def circles(size, seed, radius=0.55):
+    """Balanced independent samples from a square, labelled by radius."""
+    if size <= 0 or size % 2:
+        raise ValueError("Dataset size must be positive and even")
+    rng = RNG(seed)
+    points = []
+    counts = [0, 0]
+    while len(points) < size:
+        x = rng.uniform(-1.0, 1.0)
+        y = rng.uniform(-1.0, 1.0)
+        label = int(x*x+y*y < radius*radius)
+        if counts[label] < size//2:
+            points.append(([x, y], label))
+            counts[label] += 1
+    rng.shuffle(points)
+    return points
+
+def make_data(name, size, seed):
+    if name == "Circle":
+        return circles(size, seed)
+    rng = RNG(seed)
+    data = []
+    for i in range(size):
+        label = i % 2
+        if name == "XOR regions":
+            # Label 1 means opposite signs; exclude the axes.
+            x = rng.uniform(0.05, 1.0)
+            y = rng.uniform(0.05, 1.0)
+            if rng.unit() < 0.5:
+                x = -x
+            y = abs(y) * (1 if (x > 0) != bool(label) else -1)
+        else:
+            # Two noisy spiral arms, each with 1.25 turns.
+            t = rng.uniform(0.08, 1.0)
+            angle = 2.5*math.pi*t + math.pi*label
+            r = 0.90*t
+            x = r*math.cos(angle)+rng.uniform(-0.025, 0.025)
+            y = r*math.sin(angle)+rng.uniform(-0.025, 0.025)
+        data.append(([x, y], label))
+    rng.shuffle(data)
+    return data
+
+# All settings are selectable using the six physical buttons.
+OPTIONS = [
+    ("Dataset", ["Circle", "XOR regions", "Spiral"]),
+    ("Width", [8, 4, 16, 32]),
+    ("Hidden layers", [2, 1]),
+    ("Activation", ["tanh", "relu", "sigmoid"]),
+    ("Optimizer", ["Adam", "SGD", "Momentum"]),
+    ("Learning rate", [0.02, 0.005, 0.01, 0.05, 0.1]),
+    ("Batch size", [8, 1, 4, 16, 32]),
+    ("Epochs", [100, 50, 200, 500]),
+    ("Model seed", [42, 1, 2, 3, 4, 5])
+]
+
+def new_model(width, depth, activation, optimizer, lr, seed):
+    layers = [Dense(2, width, activation)]
+    if depth == 2:
+        layers.append(Dense(width, width, activation))
+    layers.append(Dense(width, 1, "sigmoid"))
+    model = Sequential(layers, seed)
+    opt = {"Adam": Adam, "SGD": SGD, "Momentum": Momentum}
+    model.compile(opt[optimizer](lr=lr), BinaryCrossEntropy())
+    return model
+
+# ---------- Explorer display and controls ----------
+def run_lab():
+    import machine
+    from explorer import (display, BLACK, WHITE, button_a, button_b,
+                          button_c, button_x, button_y, button_z)
+
+    buttons = (button_a, button_b, button_c, button_x, button_y, button_z)
+    # Explorer buttons are active-low machine.Pin objects.
+    def key():
+        while True:
+            for i, button in enumerate(buttons):
+                if button.value() == 0:
+                    time.sleep_ms(35)
+                    if button.value() == 0:
+                        while button.value() == 0:
+                            time.sleep_ms(20)
+                        return i
+            time.sleep_ms(20)
+
+    CYAN = display.create_pen(105, 220, 255)
+    GREEN = display.create_pen(95, 230, 156)
+    MUTED = display.create_pen(170, 185, 196)
+    SELECT = display.create_pen(30, 63, 81)
+    BLUE = display.create_pen(35, 77, 120)
+    AMBER = display.create_pen(135, 77, 28)
+    BLUE_POINT = display.create_pen(125, 205, 255)
+    AMBER_POINT = display.create_pen(255, 210, 125)
+    display.set_layer(1)
+    display.set_pen(BLACK)
+    display.clear()
+    display.set_layer(0)
+    display.set_font("bitmap8")
+
+    def clear():
+        display.set_pen(BLACK)
+        display.clear()
+
+    def text(s, x, y, pen=WHITE, scale=1):
+        display.set_pen(pen)
+        display.text(str(s), x, y, scale=scale)
+
+    choices = [0]*len(OPTIONS)
+    cursor = 0
+    last = None
+    run_id = 0
+
+    def menu():
+        clear()
+        text("NEURAL NETWORK LAB", 8, 7, CYAN, 2)
+        for i, (name, values) in enumerate(OPTIONS):
+            y = 34+i*18
+            if i == cursor:
+                display.set_pen(SELECT)
+                display.rectangle(5, y-2, 308, 17)
+            text(name, 10, y)
+            text(values[choices[i]], 166, y, GREEN)
+        text("A/B: select  C: change  X: train", 8, 203, CYAN)
+        text("Y: last result  Z: reset settings", 8, 219, MUTED)
+        display.update()
+
+    def architecture(width, depth):
+        return "2-" + "-".join([str(width)]*depth) + "-1"
+
+    def show_run(result, graph=False):
+        model = result["model"]
+        epoch = result["epoch"]
+        total = result["epochs"]
+        tr, va = result["train_metrics"], result["val_metrics"]
+        test = result["test_metrics"]
+        done = test is not None
+        clear()
+        title = "TRAINING COMPLETE" if done else (
+            "TRAINING CANCELLED" if result["cancelled"] else
+            ("BEFORE TRAINING" if epoch == 0 else "NETWORK LEARNING"))
+        text(title, 8, 6, CYAN, 2)
+        text(result["description"], 8, 28, MUTED)
+        if graph:
+            # Both series are cross-entropy; auto-scale from observed max.
+            hist = result["history"]
+            maxloss = max(0.01, max(max(p[1], p[2]) for p in hist))
+            text("BCE loss", 8, 48, CYAN)
+            text("train=cyan  val=amber", 8, 61)
+            display.set_pen(MUTED)
+            display.line(30, 78, 30, 188)
+            display.line(30, 188, 305, 188)
+            text("%.2f" % maxloss, 3, 78)
+            text("0", 15, 184)
+            text("0", 30, 194)
+            text(str(total), 276, 194)
+            for j, pen in ((1, CYAN), (2, AMBER_POINT)):
+                display.set_pen(pen)
+                for a, b in zip(hist, hist[1:]):
+                    x1 = 30+int(275*a[0]/total)
+                    x2 = 30+int(275*b[0]/total)
+                    y1 = 188-int(110*a[j]/maxloss)
+                    y2 = 188-int(110*b[j]/maxloss)
+                    display.line(x1, y1, x2, y2)
+        else:
+            # A coarse, predicted class map. Small dots are training labels.
+            x0, y0, size, cell = 8, 48, 144, 8
+            for py in range(0, size, cell):
+                for px in range(0, size, cell):
+                    x = 2*(px+cell/2)/size-1
+                    y = 1-2*(py+cell/2)/size
+                    display.set_pen(BLUE if model.predict([x,y]) >= 0.5 else AMBER)
+                    display.rectangle(x0+px, y0+py, cell, cell)
+            for (x, y), label in result["train_data"]:
+                px = min(size-3, max(0, int((x+1)*size/2)))
+                py = min(size-3, max(0, int((1-y)*size/2)))
+                display.set_pen(BLUE_POINT if label else AMBER_POINT)
+                display.rectangle(x0+px, y0+py, 3, 3)
+            text("Epoch %d/%d" % (epoch, total), 162, 48, CYAN)
+            text("Train acc %.1f%%" % (tr[1]*100), 162, 65)
+            text("Val accuracy", 162, 82)
+            text("%.1f%%" % (va[1]*100), 162, 96, GREEN, 2)
+            text("Train BCE %.4f" % tr[0], 162, 120)
+            text("Val BCE %.4f" % va[0], 162, 136)
+            text("Train %.2f s" % (result["us"]/1e6), 162, 152)
+            text("Params %d" % model.parameter_count(), 162, 168)
+            if done:
+                text("Test acc %.1f%%" % (test[1]*100), 162, 184, GREEN)
+            else:
+                text("Test held out", 162, 184, MUTED)
+            text("Blue: 1  Amber: 0", 8, 200)
+        text("Y: switch plot  Z: menu" if done or result["cancelled"]
+             else "Hold Y: plot  Z: cancel", 8, 220, CYAN)
+        display.update()
+
+    def result_screen(result):
+        graph = False
+        while True:
+            show_run(result, graph)
+            k = key()
+            if k == 4:
+                graph = not graph
+            elif k == 5:
+                return
+
+    def train(config, number):
+        name, width, depth, act, opt, lr, batch, epochs, seed = config
+        data = make_data(name, 128, 101)
+        val = make_data(name, 64, 202)
+        gc.collect()
+        model = new_model(width, depth, act, opt, lr, seed)
+        desc = "%s %s %s" % (name, architecture(width, depth), opt)
+        result = {"model": model, "train_data": data, "description": desc,
+                  "epochs": epochs, "epoch": 0, "us": 0, "history": [],
+                  "test_metrics": None, "cancelled": False}
+        gc.collect()
+        heap_before = gc.mem_free()
+        print("RUN", number, "CPU_HZ", machine.freq())
+        print("CONFIG", name, architecture(width, depth), act, opt,
+              "LR", lr, "BATCH", batch, "EPOCHS", epochs, "SEED", seed)
+        print("PARAMETERS", model.parameter_count(), "HEAP_FREE_BEFORE", heap_before)
+        print("SPLIT_SEEDS", 101, 202, 303, "SHUFFLE_SEED", 33)
+        x, y = data[0]
+        print("GRAD_CHECK_SAMPLED_MAX_ABS", model.gradient_check(x, y, max_per_layer=16))
+        gc.collect()
+        print("HEAP_FREE_PRE_FIT", gc.mem_free())
+        print("TRACE,run,epoch,train_bce,train_acc,val_bce,val_acc,train_ms")
+
+        class Cancelled(Exception):
+            pass
+
+        graph = False
+
+        def report(epoch, tr, va, us):
+            nonlocal graph
+            result.update({"epoch": epoch, "train_metrics": tr,
+                           "val_metrics": va, "us": us})
+            result["history"].append((epoch, tr[0], va[0]))
+            print("TRACE,%d,%d,%.8f,%.6f,%.8f,%.6f,%.3f" %
+                  (number, epoch, tr[0], tr[1], va[0], va[1], us/1000))
+            if button_y.value() == 0:
+                graph = not graph
+                while button_y.value() == 0:
+                    time.sleep_ms(20)
+            show_run(result, graph)
+            if epoch == 0:
+                time.sleep(3)
+            if button_z.value() == 0:
+                while button_z.value() == 0:
+                    time.sleep_ms(20)
+                raise Cancelled()
+
+        try:
+            model.fit(data, val, epochs=epochs, batch_size=batch,
+                      report_every=max(1, epochs//10), callback=report)
+        except Cancelled:
+            result["cancelled"] = True
+            print("CANCELLED", number, "EPOCH", result["epoch"])
+            return result
+
+        # Test data are never used for training or checkpoint feedback.
+        del val
+        gc.collect()
+        test = make_data(name, 128, 303)
+        result["test_metrics"] = model.evaluate(test)
+        del test
+        print("FINAL,run,test_bce,test_accuracy,train_ms")
+        print("FINAL,%d,%.8f,%.6f,%.3f" %
+              (number, result["test_metrics"][0],
+               result["test_metrics"][1], result["us"]/1000))
+        gc.collect()
+        print("HEAP_FREE_AFTER", gc.mem_free(), "END_RUN", number)
+        return result
+
+    while True:
+        menu()
+        k = key()
+        if k == 0:
+            cursor = (cursor-1) % len(OPTIONS)
+        elif k == 1:
+            cursor = (cursor+1) % len(OPTIONS)
+        elif k == 2:
+            choices[cursor] = (choices[cursor]+1) % len(OPTIONS[cursor][1])
+        elif k == 3:
+            last = None
+            gc.collect()
+            run_id += 1
+            config = [values[choices[i]] for i, (_, values) in enumerate(OPTIONS)]
+            last = train(config, run_id)
+            result_screen(last)
+        elif k == 4 and last is not None:
+            result_screen(last)
+        elif k == 5:
+            choices = [0]*len(OPTIONS)
+            cursor = 0
+
+if __name__ == "__main__":
+    run_lab()
+```
+
+:::
+
+### Circle Classification
+
+To investigate generalization beyond the XOR truth table,
+we consider a two-dimensional nonlinear binary classification
+problem.
+
+Given an input vector $\mathbf{x} = (x_1,x_2)$ sampled
+from the domain $[-1,1]^2$, the corresponding target label
+is defined as
+
+$$
+y =
+\begin{cases}
+1, & x_1^2+x_2^2 < r^2,\\
+0, & \text{otherwise},
+\end{cases}
+$$ {#eq-circle-classification}
+
+where $r=0.55$ represents the radius of the circular
+decision boundary.
+
+The objective is to learn this nonlinear decision boundary
+from labelled observations without explicitly providing
+@eq-circle-classification to the neural network.
+
+### Experimental Configuration
+
+::: {.experiment-table}
+
+| Parameter | Configuration |
+|---|---|
+| Network architecture | 2–8–8–1 |
+| Trainable parameters | 105 |
+| Hidden activation | Hyperbolic tangent |
+| Output activation | Sigmoid |
+| Loss function | Binary cross-entropy |
+| Optimizer | Adam |
+| Learning rate | 0.02 |
+| Batch size | 8 |
+| Training epochs | 100 |
+| Training samples | 128 |
+| Validation samples | 64 |
+| Test samples | 128 |
+| Initialization seed | 42 |
+| CPU frequency | 150 MHz |
+
+: Experimental configuration for nonlinear circle
+classification. {#tbl-circle-config}
+
+:::
+
+The three datasets were generated separately using fixed
+pseudorandom seeds and balanced class distributions.
+The test dataset was withheld from training and evaluated
+only after the final epoch.
+
+### Visualization of Learning
+
+The integrated LCD visualizes the learned decision boundary,
+training accuracy, validation accuracy, loss, and cumulative
+training time at periodic intervals.
+
+::: {#fig-circle-learning layout-ncol=3}
+
+![Epoch 0](../../images/machinelearning/circle0.png)
+
+![Epoch 10](../../images/machinelearning/circle10.png)
+
+![Epoch 20](../../images/machinelearning/circle20.png)
+
+![Epoch 50](../../images/machinelearning/circle50.png)
+
+![Epoch 80](../../images/machinelearning/circle80.png)
+
+![Epoch 100](../../images/machinelearning/circle100.png)
+
+Evolution of the learned nonlinear decision boundary
+during on-device neural network training. Blue and amber
+represent the two predicted classes, while the points
+represent labelled training observations.
+
+:::
+
+### Results
+
+After 100 epochs, the neural network achieved training
+and validation accuracies of 98.44% and an independent
+test accuracy of 93.75%, correctly classifying 120 of
+128 previously unseen observations.
+
+::: {.experiment-table}
+
+| Metric | Result |
+|---|---:|
+| **Learning Performance** | |
+| Training accuracy | 45.31% → **98.44%** |
+| Validation accuracy | 46.88% → **98.44%** |
+| Independent test accuracy | **93.75%** |
+| Training loss | 0.701183 → 0.055370 |
+| Validation loss | 0.704496 → 0.115745 |
+| Test loss | 0.203615 |
+| **Computational Performance** | |
+| First recorded 100% validation accuracy | Epoch 50 |
+| Cumulative training time at epoch 50 | 92.417 s |
+| Total cumulative training time | 185.024 s |
+| Mean training time per epoch | 1.850 s |
+| **Memory Measurements** | |
+| Available heap before training | 75,808 bytes |
+| Available heap after training | 68,960 bytes |
+| **Numerical Verification** | |
+| Maximum sampled gradient discrepancy | $9.061 \times 10^{-5}$ |
+
+: Experimental results for on-device nonlinear
+classification. {#tbl-circle-results}
+
+:::
+
+![Training and validation loss visualized directly on the
+Pimoroni Explorer RP2350.](../../images/machinelearning/circleConvergence.png){#fig-circle-convergence width="75%"}
+
+### Observations
+
+The neural network rapidly learned an approximately circular decision boundary within the first 20 epochs, achieving
+98.44% validation accuracy. The first recorded perfect validation accuracy occurred at epoch 50, while the minimum recorded validation loss occurred at epoch 60. Subsequent training exhibited fluctuations in both training and validation loss.
+
+These observations motivate further investigation into early stopping, learning-rate scheduling, and energy-aware
+optimization strategies. The reported results represent a single experimental run. Additional experiments across multiple random initializations are necessary to quantify the robustness of these findings.
+
+### Spiral Classification
+
+Using the same experimental configuration described in @tbl-circle-config, we extend the experiment to a more
+geometrically complex classification problem involving two interleaving spirals with additive noise.
+
+::: {#fig-spiral-learning layout-ncol=2}
+
+![Experimental configuration](../../images/machinelearning/spiral0.png)
+
+![Epoch 40](../../images/machinelearning/spiral4.png)
+
+![Epoch 80](../../images/machinelearning/spiral8.png)
+
+![Epoch 100](../../images/machinelearning/spiral10.png)
+
+Progressive learning of a nonlinear decision boundary separating two interleaving spirals.
+
+:::
+
+After 100 epochs, the neural network achieved **100% training and validation accuracy** and **96.88% independent test
+accuracy**, correctly classifying 124 of 128 previously unseen observations. Training required approximately
+165.14 seconds.
+
+![Convergence of training and validation loss during spiral classification.](../../images/machinelearning/spiralconvergence.png){#fig-spiral-convergence width="65%"}
+
+Despite its modest architecture of 105 trainable parameters, the neural network successfully learned a complex nonlinear
+decision boundary entirely on the microcontroller.
+
+## Experiment 3: Benchmarking Optimization Algorithms
+
+This experiment investigates the relationship between optimization algorithms, convergence behavior, predictive
+performance, and computational efficiency on the Pimoroni Explorer RP2350.
+
+Stochastic gradient descent (SGD), Momentum, and Adam are evaluated under controlled experimental conditions across
+three parameter initializations, resulting in nine experimental runs.
+
+### Experimental Configuration
+
+::: {.experiment-table}
+
+| Parameter | Configuration |
+|---|---|
+| Dataset | Circle classification |
+| Network architecture | 2–8–8–1 |
+| Trainable parameters | 105 |
+| Hidden activation | Tanh |
+| Optimizers | SGD, Momentum, Adam |
+| Learning rate | 0.02 |
+| Batch size | 8 |
+| Training epochs | 50 |
+| Initialization seeds | 42, 1, 2 |
+| Training samples | 128 |
+| Validation samples | 64 |
+| Test samples | 128 |
+| Target validation accuracy | 95% |
+| Evaluation interval | Every 5 epochs |
+| CPU frequency | 150 MHz |
+| Total experimental runs | 9 |
+
+: Experimental configuration for optimizer benchmarking. {#tbl-optimizer-config}
+
+:::
+
+The dataset partitions, initial network parameters, and training sample ordering are controlled across optimizers
+for each initialization seed. All training and evaluation operations are performed directly on the microcontroller.
+
+### Implementation
+
+The automated benchmarking framework executes all nine experimental runs, records learning and computational
+metrics, computes summary statistics, and visualizes comparative convergence directly on the integrated LCD.
+
+::: {.callout-note collapse="true" appearance="minimal" icon=false}
+
+## MicroPython Source Code
+```{.python filename="experiment_03_optimizer_benchmark.py"}
+"""Experiment 3: Automated optimizer benchmark for Pimoroni Explorer.
+All training, evaluation and rendering run on the RP2350.
+Run directly in Thonny; no additional files or ML libraries required.
+"""
+import math
+import time
+import gc
+
+# ---------- Reproducibility ----------
+class RNG:
+    def __init__(self, seed):
+        self.state = seed
+    def unit(self):
+        self.state = (1664525*self.state + 1013904223) & 0xffffffff
+        return self.state / 4294967296.0
+    def uniform(self, lo, hi):
+        return lo + (hi-lo)*self.unit()
+    def shuffle(self, items):
+        for i in range(len(items)-1, 0, -1):
+            j = int(self.unit()*(i+1))
+            items[i], items[j] = items[j], items[i]
+
+# ---------- Activations ----------
+def sigmoid(z):
+    if z >= 0:
+        return 1.0/(1.0+math.exp(-z))
+    e = math.exp(z)
+    return e/(1.0+e)
+
+def tanh_fallback(z):
+    e = math.exp(-2.0*abs(z))
+    a = (1.0-e)/(1.0+e)
+    return a if z >= 0 else -a
+
+tanh = getattr(math, "tanh", tanh_fallback)
+
+def activate(z, name):
+    if name == "tanh":
+        return tanh(z)
+    if name == "relu":
+        return max(0.0, z)
+    if name == "sigmoid":
+        return sigmoid(z)
+    return z
+
+def derivative(a, name):
+    if name == "tanh":
+        return 1.0-a*a
+    if name == "relu":
+        return 1.0 if a > 0 else 0.0
+    if name == "sigmoid":
+        return a*(1.0-a)
+    return 1.0
+
+# ---------- Reusable dense layer ----------
+class Dense:
+    def __init__(self, inputs, units, activation="linear"):
+        if inputs < 1 or units < 1:
+            raise ValueError("Layer widths must be positive")
+        if activation not in ("linear", "tanh", "relu", "sigmoid"):
+            raise ValueError("Unsupported activation")
+        self.inputs, self.units = inputs, units
+        self.activation = activation
+        self.params = None
+        self.grad = None
+
+    def init(self, rng):
+        n = self.inputs
+        limit = math.sqrt(6.0/(n+self.units))
+        # Flat rows: input weights followed by each neuron's bias.
+        self.params = []
+        for _ in range(self.units):
+            self.params.extend([rng.uniform(-limit, limit) for _ in range(n)])
+            self.params.append(0.0)
+        self.grad = [0.0]*len(self.params)
+
+    def forward(self, x, cache=False):
+        n = self.inputs
+        a = []
+        for j in range(self.units):
+            k = j*(n+1)
+            z = self.params[k+n]
+            for i in range(n):
+                z += self.params[k+i]*x[i]
+            a.append(activate(z, self.activation))
+        if cache:
+            self.x, self.a = x, a
+        return a
+
+    def backward(self, upstream, fused=False):
+        n = self.inputs
+        dx = [0.0]*n
+        for j in range(self.units):
+            dz = upstream[j]
+            if not fused:
+                dz *= derivative(self.a[j], self.activation)
+            k = j*(n+1)
+            for i in range(n):
+                self.grad[k+i] += dz*self.x[i]
+                dx[i] += dz*self.params[k+i]
+            self.grad[k+n] += dz
+        return dx
+
+    def zero_grad(self):
+        for i in range(len(self.grad)):
+            self.grad[i] = 0.0
+
+# ---------- Optimizers ----------
+class SGD:
+    def __init__(self, lr=0.1):
+        self.lr = lr
+    def bind(self, layers):
+        pass
+    def step(self, layers, batch_size):
+        for layer in layers:
+            for i in range(len(layer.params)):
+                layer.params[i] -= self.lr*layer.grad[i]/batch_size
+
+class Momentum:
+    def __init__(self, lr=0.05, beta=0.9):
+        self.lr, self.beta = lr, beta
+    def bind(self, layers):
+        self.v = [[0.0]*len(l.params) for l in layers]
+    def step(self, layers, batch_size):
+        for k, layer in enumerate(layers):
+            v = self.v[k]
+            for i in range(len(layer.params)):
+                g = layer.grad[i]/batch_size
+                v[i] = self.beta*v[i]+g
+                layer.params[i] -= self.lr*v[i]
+
+class Adam:
+    def __init__(self, lr=0.01, beta1=0.9, beta2=0.999, eps=1e-8):
+        self.lr, self.b1, self.b2, self.eps = lr, beta1, beta2, eps
+    def bind(self, layers):
+        self.m = [[0.0]*len(l.params) for l in layers]
+        self.v = [[0.0]*len(l.params) for l in layers]
+        self.t = 0
+    def step(self, layers, batch_size):
+        self.t += 1
+        c1 = 1.0-self.b1**self.t
+        c2 = 1.0-self.b2**self.t
+        for k, layer in enumerate(layers):
+            m, v = self.m[k], self.v[k]
+            for i in range(len(layer.params)):
+                g = layer.grad[i]/batch_size
+                m[i] = self.b1*m[i]+(1.0-self.b1)*g
+                v[i] = self.b2*v[i]+(1.0-self.b2)*g*g
+                layer.params[i] -= self.lr*(m[i]/c1)/(math.sqrt(v[i]/c2)+self.eps)
+
+# ---------- Binary classification model ----------
+class BinaryCrossEntropy:
+    def value(self, y, p):
+        q = max(1e-7, min(1.0-1e-7, p))
+        return -(y*math.log(q)+(1-y)*math.log(1-q))
+
+class Sequential:
+    def __init__(self, layers, seed=42):
+        if not layers:
+            raise ValueError("At least one layer is required")
+        for i in range(1, len(layers)):
+            if layers[i-1].units != layers[i].inputs:
+                raise ValueError("Incompatible layer shapes")
+        if layers[-1].units != 1 or layers[-1].activation != "sigmoid":
+            raise ValueError("Binary classifier needs one sigmoid output")
+        self.layers = layers
+        rng = RNG(seed)
+        for layer in layers:
+            layer.init(rng)
+
+    def compile(self, optimizer, loss):
+        self.optimizer, self.loss = optimizer, loss
+        self.optimizer.bind(self.layers)
+
+    def parameter_count(self):
+        return sum(len(l.params) for l in self.layers)
+
+    def predict(self, x, cache=False):
+        for layer in self.layers:
+            x = layer.forward(x, cache)
+        return x[0]
+
+    def zero_grad(self):
+        for layer in self.layers:
+            layer.zero_grad()
+
+    def accumulate(self, x, y):
+        p = self.predict(x, True)
+        # Fused sigmoid + BCE logit gradient.
+        upstream = [p-y]
+        for j in range(len(self.layers)-1, -1, -1):
+            upstream = self.layers[j].backward(
+                upstream, fused=(j == len(self.layers)-1))
+
+    def evaluate(self, data):
+        loss, correct = 0.0, 0
+        for x, y in data:
+            p = self.predict(x)
+            loss += self.loss.value(y, p)
+            correct += int(int(p >= 0.5) == y)
+        return loss/len(data), correct/len(data)
+
+# ---------- Synthetic datasets ----------
+def circles(size, seed, radius=0.55):
+    """Balanced independent samples from a square, labelled by radius."""
+    if size <= 0 or size % 2:
+        raise ValueError("Dataset size must be positive and even")
+    rng = RNG(seed)
+    points = []
+    counts = [0, 0]
+    while len(points) < size:
+        x = rng.uniform(-1.0, 1.0)
+        y = rng.uniform(-1.0, 1.0)
+        label = int(x*x+y*y < radius*radius)
+        if counts[label] < size//2:
+            points.append(([x, y], label))
+            counts[label] += 1
+    rng.shuffle(points)
+    return points
+
+def make_data(name, size, seed):
+    if name == "Circle":
+        return circles(size, seed)
+    rng = RNG(seed)
+    data = []
+    for i in range(size):
+        label = i % 2
+        if name == "XOR regions":
+            # Label 1 means opposite signs; exclude the axes.
+            x = rng.uniform(0.05, 1.0)
+            y = rng.uniform(0.05, 1.0)
+            if rng.unit() < 0.5:
+                x = -x
+            y = abs(y) * (1 if (x > 0) != bool(label) else -1)
+        else:
+            # Two noisy spiral arms, each with 1.25 turns.
+            t = rng.uniform(0.08, 1.0)
+            angle = 2.5*math.pi*t + math.pi*label
+            r = 0.90*t
+            x = r*math.cos(angle)+rng.uniform(-0.025, 0.025)
+            y = r*math.sin(angle)+rng.uniform(-0.025, 0.025)
+        data.append(([x, y], label))
+    rng.shuffle(data)
+    return data
+
+# ---------- Reproducible benchmark configuration ----------
+# Start with a fixed-learning-rate pilot, not an optimizer tuning contest.
+DATASET = "Circle"           # "Circle", "Spiral", or "XOR regions"
+WIDTH = 8
+DEPTH = 2
+ACTIVATION = "tanh"
+LR = 0.02
+BATCH = 8
+EPOCHS = 50
+REPORT_EVERY = 5
+TARGET = 0.95
+SEEDS = (42, 1, 2)          # Quick check: replace with (42,)
+OPTIMIZERS = ("SGD", "Momentum", "Adam")
+TRAIN_N, VAL_N, TEST_N = 128, 64, 128
+DATA_SEEDS = (101, 202, 303)
+SHUFFLE_SEED = 33
+
+def make_model(name, seed):
+    layers = [Dense(2, WIDTH, ACTIVATION)]
+    if DEPTH == 2:
+        layers.append(Dense(WIDTH, WIDTH, ACTIVATION))
+    layers.append(Dense(WIDTH, 1, "sigmoid"))
+    model = Sequential(layers, seed)
+    optimizer = {"SGD": SGD, "Momentum": Momentum, "Adam": Adam}[name]
+    model.compile(optimizer(LR), BinaryCrossEntropy())
+    return model
+
+def mean(xs):
+    return sum(xs)/len(xs)
+
+def sample_sd(xs):
+    if len(xs) < 2:
+        return None
+    avg = mean(xs)
+    return math.sqrt(sum((x-avg)**2 for x in xs)/(len(xs)-1))
+
+def fmt(x):
+    return "NA" if x is None else "%.6f" % x
+
+def checkpoint(epoch):
+    return epoch == 0 or epoch == EPOCHS or epoch % REPORT_EVERY == 0
+
+def run_trial(number, name, seed, datasets, render):
+    """Return only scalar metrics and a small curve; release the model on exit."""
+    train, val, test = datasets
+    gc.collect()
+    heap_before = gc.mem_free()  # datasets already resident
+    model = make_model(name, seed)
+    gc.collect()
+    heap_model = gc.mem_free()
+    # Fresh shuffle order with the same seed for every paired trial.
+    rng = RNG(SHUFFLE_SEED)
+    order = bytearray(len(train)) if len(train) <= 256 else list(range(len(train)))
+    for i in range(len(train)):
+        order[i] = i
+    total_us = 0
+    hit_epoch = hit_ms = None
+    curve = []
+    for epoch in range(EPOCHS+1):
+        if epoch:
+            start = time.ticks_us()
+            rng.shuffle(order)
+            for k in range(0, len(order), BATCH):
+                model.zero_grad()
+                stop = min(k+BATCH, len(order))
+                for i in range(k, stop):
+                    x, y = train[order[i]]
+                    model.accumulate(x, y)
+                model.optimizer.step(model.layers, stop-k)
+            total_us += time.ticks_diff(time.ticks_us(), start)
+        if checkpoint(epoch):
+            tr_bce, tr_acc = model.evaluate(train)
+            va_bce, va_acc = model.evaluate(val)
+            ms = total_us/1000
+            if hit_epoch is None and va_acc >= TARGET:
+                hit_epoch, hit_ms = epoch, ms
+            curve.append((epoch, va_bce))
+            # Checkpoint evaluation, logging and LCD are excluded from timed work.
+            print("TRACE,%d,%s,%d,%d,%.8f,%.6f,%.8f,%.6f,%.3f" %
+                  (number, name, seed, epoch, tr_bce, tr_acc, va_bce, va_acc, ms))
+            render(number, name, seed, epoch, va_bce, va_acc, ms, hit_epoch)
+
+    # Test data are not used to select epochs or tune parameters.
+    test_bce, test_acc = model.evaluate(test)
+    gc.collect()
+    heap_end = gc.mem_free()   # model and optimizer still resident
+    result = (name, seed, tr_bce, tr_acc, va_bce, va_acc, test_bce, test_acc,
+              total_us/1000, hit_epoch, hit_ms, heap_before, heap_model, heap_end)
+    print("RESULT," + ",".join([str(number), name, str(seed)] +
+          [fmt(x) for x in result[2:]]))
+    return result, curve
+
+def run_benchmark(render, machine_hz):
+    data = (make_data(DATASET, TRAIN_N, DATA_SEEDS[0]),
+            make_data(DATASET, VAL_N, DATA_SEEDS[1]),
+            make_data(DATASET, TEST_N, DATA_SEEDS[2]))
+    print("BENCHMARK_VERSION", 1, "CPU_HZ", machine_hz)
+    print("CONFIG", DATASET, "WIDTH", WIDTH, "DEPTH", DEPTH,
+          "ACT", ACTIVATION, "LR", LR, "BATCH", BATCH, "EPOCHS", EPOCHS,
+          "TARGET", TARGET, "REPORT_EVERY", REPORT_EVERY)
+    print("SEEDS", SEEDS, "DATA_SEEDS", DATA_SEEDS, "SHUFFLE_SEED", SHUFFLE_SEED)
+    print("SPLIT_SIZES", TRAIN_N, VAL_N, TEST_N)
+    print("TRACE,run,optimizer,seed,epoch,train_bce,train_acc,val_bce,val_acc,train_ms")
+    print("RESULT,run,optimizer,seed,train_bce,train_acc,val_bce,val_acc,"
+          "test_bce,test_acc,train_ms,target_epoch,target_ms,"
+          "heap_free_before_model,heap_free_with_model,heap_free_at_end")
+    total = len(SEEDS)*len(OPTIMIZERS)
+    results = []
+    curves = {name: [] for name in OPTIMIZERS}
+    number = 0
+    for i, seed in enumerate(SEEDS):
+        # Rotate execution order across seeds to reduce order-related bias.
+        names = OPTIMIZERS[i % 3:] + OPTIMIZERS[:i % 3]
+        for name in names:
+            number += 1
+            result, curve = run_trial(number, name, seed, data, render)
+            results.append(result)
+            curves[name].append(curve)
+            gc.collect()
+            print("RUN_DONE", number, "OF", total, "HEAP_FREE_AFTER_RELEASE", gc.mem_free())
+
+    summaries = []
+    print("SUMMARY,optimizer,n,mean_test_acc,sample_sd_test_acc,"
+          "mean_val_bce,mean_train_ms,sample_sd_train_ms,"
+          "target_hits,target_misses,mean_target_ms_success_only")
+    for name in OPTIMIZERS:
+        group = [r for r in results if r[0] == name]
+        accs = [r[7] for r in group]
+        times = [r[8] for r in group]
+        targets = [r[10] for r in group if r[10] is not None]
+        summary = (name, len(group), mean(accs), sample_sd(accs),
+                   mean([r[4] for r in group]), mean(times), sample_sd(times),
+                   len(targets), len(group)-len(targets),
+                   mean(targets) if targets else None)
+        summaries.append(summary)
+        print("SUMMARY," + name + "," + ",".join(fmt(x) for x in summary[1:]))
+    # Average validation BCE at each matching epoch across seeds.
+    averages = {}
+    for name in OPTIMIZERS:
+        series = curves[name]
+        averages[name] = [(series[0][j][0], mean([s[j][1] for s in series]))
+                          for j in range(len(series[0]))]
+    print("BENCHMARK_COMPLETE", total)
+    return summaries, averages
+
+# ---------- Pimoroni display ----------
+def main():
+    import machine
+    from explorer import display, BLACK, WHITE, button_y, button_z
+    CYAN = display.create_pen(100, 220, 255)
+    GREEN = display.create_pen(95, 230, 150)
+    AMBER = display.create_pen(255, 185, 85)
+    MUTED = display.create_pen(160, 180, 195)
+    COLORS = {"SGD": AMBER, "Momentum": CYAN, "Adam": GREEN}
+
+    display.set_layer(1)
+    display.set_pen(BLACK)
+    display.clear()
+    display.set_layer(0)
+    display.set_font("bitmap8")
+    def clear():
+        display.set_pen(BLACK)
+        display.clear()
+
+    def text(s, x, y, pen=WHITE, scale=1):
+        display.set_pen(pen)
+        display.text(str(s), x, y, scale=scale)
+
+    total = len(SEEDS)*len(OPTIMIZERS)
+    def render(number, name, seed, epoch, loss, acc, ms, hit):
+        clear()
+        text("OPTIMIZER BENCHMARK", 8, 8, CYAN, 2)
+        text("%s | Run %d/%d | Seed %d" % (DATASET, number, total, seed), 8, 36)
+        text(name, 8, 56, COLORS[name], 2)
+        text("Epoch %d/%d" % (epoch, EPOCHS), 8, 84)
+        text("Validation accuracy", 8, 104)
+        text("%.2f%%" % (acc*100), 8, 119, GREEN, 2)
+        text("Val loss: %.5f" % loss, 8, 147)
+        text("Train time: %.2f s" % (ms/1000), 8, 165)
+        text("%.0f%% target: " % (TARGET*100) + ("not reached" if hit is None else "epoch %d" % hit),
+             8, 184, MUTED)
+        display.set_pen(MUTED)
+        display.rectangle(8, 207, 304, 9)
+        display.set_pen(GREEN)
+        display.rectangle(8, 207, max(1, int(304*((number-1)+epoch/EPOCHS)/total)), 9)
+        text("Automated trials in progress", 8, 223, CYAN)
+        display.update()
+
+    summaries, averages = run_benchmark(render, machine.freq())
+    def summary_screen():
+        clear()
+        text("BENCHMARK COMPLETE", 8, 8, CYAN, 2)
+        text("%s | %d runs | %d epochs" % (DATASET, total, EPOCHS), 8, 35)
+        text("Optimizer", 8, 62, MUTED)
+        text("Test acc", 119, 62, MUTED)
+        text("Time(s)", 220, 62, MUTED)
+        for i, s in enumerate(summaries):
+            y = 84+i*38
+            text(s[0], 8, y, COLORS[s[0]])
+            text("%.2f%%" % (s[2]*100), 119, y, GREEN)
+            text("%.1f" % (s[5]/1000), 220, y)
+            text("%.0f%% target: %d/%d runs" % (TARGET*100, s[7], s[1]), 8, y+15, MUTED)
+        text("Means across paired seeds", 8, 202, MUTED)
+        text("Y: loss curves  Z: exit", 8, 221, CYAN)
+        display.update()
+
+    def graph_screen():
+        clear()
+        text("VALIDATION LOSS", 8, 8, CYAN, 2)
+        text("SGD", 8, 35, AMBER)
+        text("Momentum", 76, 35, CYAN)
+        text("Adam", 190, 35, GREEN)
+        ymax = max(0.01, max(v for name in OPTIMIZERS for _,v in averages[name]))
+        x0, y0, w, h = 35, 190, 270, 137
+        display.set_pen(MUTED)
+        display.line(x0, y0-h, x0, y0)
+        display.line(x0, y0, x0+w, y0)
+        text("%.2f" % ymax, 1, y0-h)
+        text("0", 17, y0-6)
+        text("0", x0, 198)
+        text(str(EPOCHS), 275, 198)
+        for name in OPTIMIZERS:
+            points = averages[name]
+            display.set_pen(COLORS[name])
+            for a,b in zip(points, points[1:]):
+                display.line(x0+int(w*a[0]/EPOCHS), y0-int(h*a[1]/ymax),
+                             x0+int(w*b[0]/EPOCHS), y0-int(h*b[1]/ymax))
+        text("Y: summary  Z: exit", 8, 221, CYAN)
+        display.update()
+
+    summary_screen()
+    graph = False
+    while True:
+        if button_y.value() == 0:
+            while button_y.value() == 0:
+                time.sleep_ms(25)
+            graph = not graph
+            graph_screen() if graph else summary_screen()
+        if button_z.value() == 0:
+            while button_z.value() == 0:
+                time.sleep_ms(25)
+            return
+        time.sleep_ms(35)
+
+if __name__ == "__main__":
+    main()
+```
+::: 
+
+::: {#fig-optimizer-training layout-ncol=3}
+
+![Momentum at initialization.](../../images/machinelearning/optimizer2.png)
+
+![Momentum during training.](../../images/machinelearning/optimizer4.png)
+
+![SGD during training.](../../images/machinelearning/optimizer8.png)
+
+Automated benchmarking of neural network optimization
+algorithms on the Pimoroni Explorer RP2350.
+
+:::
+
+### Results
+
+All nine experimental runs completed successfully. The aggregated experimental results are presented
+in @tbl-optimizer-results.
+
+::: {.experiment-table}
+
+| Metric | SGD | Momentum | Adam |
+|---|---:|---:|---:|
+| **Predictive Performance** | | | |
+| Test accuracy (%) | 69.79 ± 12.65 | 94.79 ± 0.45 | **96.88 ± 0.78** |
+| Validation loss | 0.655814 | 0.104999 | **0.056350** |
+| **Computational Performance** | | | |
+| Training duration (s) | **74.91 ± 1.25** | 80.24 ± 3.90 | 93.87 ± 1.29 |
+| Time to target accuracy (s) | — | 45.27 | **28.06** |
+| Mean epoch reaching target | — | 28.33 | **15.00** |
+| Runs reaching target | 0/3 | 3/3 | 3/3 |
+| **Memory Requirements** | | | |
+| Mean initialization overhead (bytes) | **2,731** | 3,269 | 3,803 |
+
+: Comparative performance of optimization algorithms across three parameter initializations. Values are reported as means or mean ± sample standard deviation where applicable. {#tbl-optimizer-results}
+:::
+
+Time and epoch to target correspond to the first recorded checkpoint at which validation accuracy reached or exceeded
+95%. Memory measurements represent model and optimizer initialization overhead rather than peak training memory.
+
+::: {#fig-optimizer-results layout-ncol=2}
+
+![Aggregated experimental results.](../../images/machinelearning/optimizer10.png)
+
+![Comparative convergence of validation loss.](../../images/machinelearning/optimizer11.png)
+
+Comparative predictive performance and convergence behavior of SGD, Momentum, and Adam, computed and visualized directly
+on the RP2350.
+
+:::
+
+### Interpretation
+
+Although SGD required the least computational time for 50 epochs, it failed to achieve the specified validation
+accuracy target in all three experimental runs. Adam achieved the highest mean test accuracy (96.88%) and the lowest mean validation loss (0.056350). Despite its greater computational cost per epoch, Adam required approximately 38.0% less training time than Momentum to reach the first recorded checkpoint with at least 95% validation accuracy.
+
+These findings highlight the distinction between computational cost per epoch and the computational
+effort required to achieve a specified level of predictive performance. The experiment represents a controlled pilot study using three parameter initializations and a common learning rate. Further experiments involving optimizer-specific hyperparameter tuning and direct electrical energy measurements are necessary to establish broader conclusions.
+
+## Experiment 4: Preliminary Energy Profiling of Neural Network Training
+
+Having established the feasibility of on-device neural network training, we conducted a preliminary investigation into its
+electrical energy requirements. The objective was to explore whether the computational differences between optimization
+algorithms could also be characterized in terms of power and energy consumption.
+
+### Hardware Instrumentation
+
+An Adafruit INA219 FeatherWing current and power sensor was assembled by soldering its pin headers and screw terminal.
+The sensor was subsequently interfaced with the Pimoroni Explorer through the I²C communication protocol.
+
+::: {#fig-ina219-assembly layout-ncol=2}
+
+![INA219 FeatherWing and associated components before assembly.](../../images/machinelearning/ina219.png){width=65%}
+
+![INA219 FeatherWing following the soldering of pin headers.](../../images/machinelearning/ina219soldered.png){width=100%}
+
+Hardware preparation for preliminary electrical energy measurement using the Adafruit INA219 FeatherWing.
+
+:::
+
+The INA219 measures the voltage drop across a shunt resistor, allowing electrical current to be determined using Ohm's law:
+
+$$
+I(t) = \frac{V_{\mathrm{shunt}}(t)}{R_{\mathrm{shunt}}}
+$$ {#eq-shunt-current}
+
+where $R_{\mathrm{shunt}} = 0.1\,\Omega$ for the sensor
+used in this experiment.
+
+The instantaneous electrical power and cumulative energy
+consumption can subsequently be expressed as:
+
+$$
+P(t) = V(t)I(t)
+$$ {#eq-electrical-power}
+
+$$
+E = \int_{0}^{T} P(t)\,dt
+$$ {#eq-electrical-energy}
+
+where $T$ represents the measurement duration.
+
+### Experimental Configuration
+
+The optimizer benchmark was repeated with INA219 sensor sampling integrated into the training loop. Measurements
+were collected at mini-batch boundaries, while the original network architecture and training configuration were retained.
+
+::: {.experiment-table}
+
+| Parameter | Configuration |
+|---|---|
+| Classification problem | Circle |
+| Network architecture | 2–8–8–1 |
+| Trainable parameters | 105 |
+| Hidden activation | Tanh |
+| Optimizers | SGD, Momentum, Adam |
+| Learning rate | 0.02 |
+| Batch size | 8 |
+| Epochs | 50 |
+| Training samples | 128 |
+| Validation samples | 64 |
+| Test samples | 128 |
+| Independent initializations | 3 per optimizer |
+| Total experimental runs | 9 |
+| CPU frequency | 150 MHz |
+| Sensor | Adafruit INA219 FeatherWing |
+| Communication protocol | Software I²C |
+| Sensor samples per run | 850 |
+
+:::
+
+### Experimental Results
+
+All nine training runs completed successfully, with the INA219 collecting 850 sensor samples per run, yielding a
+total of 7,650 measurements without reported I²C read errors.
+
+Instantaneous power was calculated from the measured bus voltage and shunt current, while cumulative energy was
+estimated through numerical integration using the trapezoidal rule:
+
+$$
+E \approx \sum_{k=1}^{N-1}
+\frac{P_k + P_{k+1}}{2}
+(t_{k+1}-t_k)
+$$ {#eq-energy-integration}
+
+The resulting raw electrical measurements, averaged across three runs per optimizer, are presented in
+@tbl-preliminary-energy-results.
+
+::: {.experiment-table}
+
+| Metric | SGD | Momentum | Adam |
+|---|---:|---:|---:|
+| Mean training time (s) | 75.74 | 79.90 | 94.53 |
+| Mean raw power (mW) | -0.208 | -0.204 | -0.206 |
+| Mean raw energy (mJ) | -17.661 | -18.193 | -21.435 |
+| Sensor samples per run | 850 | 850 | 850 |
+| I²C read errors | 0 | 0 | 0 |
+| Energy measurement valid | No | No | No |
+
+: Preliminary electrical measurements obtained during
+on-device neural network training. {#tbl-preliminary-energy-results}
+
+:::
+
+::: {#fig-instrumented-benchmark layout-ncol=2}
+
+![Optimizer benchmark summary displaying raw power and cumulative energy readings.](../../images/machinelearning/lastexperiment1.png)
+
+![Validation loss trajectories obtained during the instrumented training runs.](../../images/machinelearning/lastexperiment2.png)
+
+Integration of INA219 electrical instrumentation with
+on-device neural network training, numerical energy
+integration and convergence visualization.
+
+:::
+
+The experiment successfully demonstrated the integration of electrical sensor sampling, numerical energy integration
+and real-time visualization within the neural network training framework. The optimizer convergence patterns
+were consistent with those observed in the preceding experiment.
+
+However, the negative electrical readings do not represent actual energy consumption. The microcontroller's supply
+current was not routed through the INA219 shunt resistor, leaving the measurement path unloaded and susceptible
+to sensor offset and noise.
+
+The electrical readings are therefore reported solely to document the preliminary instrumentation attempt and
+cannot be used to compare the energy efficiency of the optimization algorithms.
+
+A dedicated investigation employing a validated power measurement circuit, with particular emphasis on
+energy-to-convergence and the electrical cost of on-device learning, is reserved for a subsequent article.
+
+# Limitations and Future Work
+
+Several limitations should be considered when interpreting these findings.
+
+First, the experiments were conducted on relatively small, synthetically generated datasets. The extent to which these
+findings generalize to larger datasets and real-world classification problems remains to be investigated.
+
+Second, the optimizer benchmark employed three parameter initializations and a common learning rate. Optimizer-specific
+hyperparameter tuning and additional independent trials would provide a more comprehensive assessment of convergence,
+predictive performance, and computational efficiency.
+
+Third, memory measurements captured changes in available MicroPython heap memory at selected stages of execution.
+Peak memory utilization during training was not characterized.
+
+Finally, although communication with the INA219 and sensor sampling were successful, the microcontroller's supply current
+was not routed through the sensor's shunt resistor. Consequently, the electrical measurements were invalid and
+excluded from energy-efficiency comparisons.
+
+Future work will investigate energy-to-convergence, network complexity, processor frequency, numerical precision, and
+optimizer efficiency using a validated electrical measurement circuit.
+
+# Conclusion: Can a Microcontroller Learn?
+
+**Yes.**
+
+Using the Pimoroni Explorer RP2350, we demonstrated that neural networks implemented from scratch in MicroPython can
+perform forward propagation, backpropagation, parameter optimization, and model evaluation entirely on a
+microcontroller.
+
+The principal findings were as follows.
+
+- **Learning capability.** The neural network correctly classified all four XOR combinations within approximately
+  0.5 seconds of training and achieved independent test accuracies of 93.75% and 96.88% on the circle and spiral
+  classification problems, respectively.
+
+- **Model complexity.** A neural network comprising only 105 trainable parameters successfully learned complex
+  nonlinear decision boundaries.
+
+- **Optimization efficiency.** Under the experimental conditions evaluated, Adam achieved the highest mean
+  test accuracy (96.88%) and reached 95% validation accuracy in the shortest mean training time (28.06 seconds),
+  despite requiring greater initialization memory and longer total training time.
+
+- **Energy profiling.** Electrical sensor sampling was successfully integrated into the training loop. However, an invalid current measurement configuration prevented quantitative assessment of energy consumption.
+
+These experiments demonstrate that small neural networks can learn directly from data on resource-constrained
+hardware. They also illustrate the trade-offs among predictive accuracy, convergence speed, computational
+time, and memory requirements.
+
+One important question remains.
+
+> How much electrical energy does it take for a
+> microcontroller to learn?
+
+# Related Posts {.unnumbered}
+
+I have written several articles on electronics, microcontrollers, computer architecture, and machine learning. The following articles complement the concepts and experiments presented here.
+
+## Microcontrollers and Embedded Systems {.unnumbered}
+
+- [**How to Build a Microcontroller Relay Control with Temperature Sensor?**](https://rickrejeleene.me/Tamil/posts/2026-02-19-TutorialBreadboard/) Use an ESP32 to measure temperature and control a relay.
+
+- [**How to Build a Weather Station with Temperature Display?**](https://rickrejeleene.me/Tamil/posts/2026-03-07-TutorialLED/)  Build a weather station using sensors and an OLED display.
+
+- [**How to Store and Build Weather Data Logging Using ESP32?**](https://rickrejeleene.me/Tamil/posts/2026-03-14-BasicsLogging/) Collect and store environmental data for subsequent analysis.
+
+## Electronics and Hands-On Projects {.unnumbered}
+
+- [**How to Build a Digital LED Clock?**](https://rickrejeleene.me/Tamil/posts/2026-10-18-LedClock/)  Understand how microcontrollers, oscillators, and LED displays work together.
+
+- [**How to Solder and Build a Simple Alarm Clock?**](https://rickrejeleene.me/Tamil/posts/2026-03-29-TutorialSoldering/)  Learn soldering, electronic components, and circuit board assembly.
+
+- [**How to Build a Handheld Game Console?**](https://rickrejeleene.me/Tamil/posts/2026-04-20-TutorialHandheldConsole/)  Explore how a microcontroller handles game logic, displays, sound, and user input.
+
+## Computer Architecture and Reverse Engineering {.unnumbered}
+
+- [**Casio Calculator: How It Works?**](https://rickrejeleene.me/Tamil/posts/2026-11-05-CasioCalculator/)  Examine how a scientific calculator performs complex mathematical operations with limited computing resources.
+
+- [**How Do Mobile Phones Work?**](https://rickrejeleene.me/Tamil/posts/2026-05-13NokiaPhone/) Understand the processors, software, and communication systems inside mobile phones.
+
+- [**How Does the Nokia 3210 4G Work?**](https://rickrejeleene.me/Tamil/posts/2026-05-20Nokia3210/) Examine how processors, memory, displays, and other electronic components interact.
+
+- [**How Air Conditioners Work?**](https://rickrejeleene.me/Tamil/posts/2025-07-15-Airconditioners/) Understand the refrigeration cycle, thermodynamics, and electronic controls behind modern air conditioners.
+
+- [**Reverse-Engineering Window AC: A Teardown and Cost Analysis**](https://rickrejeleene.me/Tamil/posts/2025-08-21-Window_AC/) Explore the sensors, microcontrollers, and control circuits inside an air conditioner.
+
+## Machine Learning and Computational Research {.unnumbered}
+
+- [**YouTube Video Categorization Using Moviebarcode**](https://rickrejeleene.me/Tamil/posts/BarCode/) Explore how visual features can be extracted to summarize and classify videos.
+
+- [**Kodai: A Software Architecture and Implementation for Segmentation**](https://rickrejeleene.me/Tamil/posts/Kodai_MS_Thesis/) Examine how computational models can identify patterns in consumer behavior.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
