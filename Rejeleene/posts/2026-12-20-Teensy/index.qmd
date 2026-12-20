@@ -1,0 +1,3885 @@
+---
+title: "Training a Transformer model from Scratch on a Microcontroller"
+subtitle: " C++ Implementation and Energy Profiling on the Teensy 4.1 with Just 1 MiB of RAM"
+author: "Rick Rejeleene"
+date: "2026-12-20"
+date-format: "MMMM D, YYYY"
+
+description: >
+  How to train a Transformer model using C++ from scratch on a microcontroller and measure energy consumption.
+
+categories:
+  - Machine Learning
+  - Neural Networks
+  - Embedded Systems
+  - Electronics
+  - Electrical Engineering
+  - Tutorial
+  - Engineering
+  - Energy Efficiency
+  - Large Language Models
+  - Transformers
+  - Deep Learning
+
+lang: en
+bibliography: references.bib
+csl: ieee.csl
+format:
+  html:
+    css: article.css
+    page-layout: article
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    toc-expand: 1
+    toc-location: left
+    number-sections: true
+    number-depth: 2
+    smooth-scroll: true
+    link-external-newwindow: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-copy: true
+    code-overflow: scroll
+    code-fold: false
+
+    html-math-method: mathjax
+---
+
+```{=html}
+<style>
+/* Share section — Notebook of Rick Rejeleene */
+
+.rr-share {
+  --rr-bg: #f0efe7;
+  --rr-text: #363c42;
+  --rr-muted: #666b70;
+  --rr-accent: #a46c61;
+  --rr-border: #d3d0c7;
+
+  max-width: 100%;
+  margin: 1.2rem 0 1.8rem;
+  padding: 18px 22px;
+  background: var(--rr-bg);
+  border: 1px solid var(--rr-border);
+  border-radius: 14px;
+  font-family: system-ui, sans-serif;
+}
+
+.rr-share h3 {
+  font-size: 1.08rem;
+  font-weight: 750;
+  color: var(--rr-text);
+  margin: 0 0 6px;
+}
+
+.rr-share p {
+  font-size: .86rem;
+  color: var(--rr-muted);
+  margin: 0 0 14px;
+}
+
+.rr-share-buttons {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.rr-share-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #e9e7df;
+  border: 1px solid #d3d0c7;
+  border-radius: 9px;
+  padding: 9px 14px;
+  color: #363c42;
+  font-size: .84rem;
+  font-weight: 650;
+  line-height: 1.3;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background .2s, color .2s;
+}
+
+.rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+  color: white;
+}
+
+.rr-share-buttons button:focus-visible {
+  outline: 2px solid #a46c61;
+  outline-offset: 3px;
+}
+
+.rr-share-status {
+  margin: 0 !important;
+  font-size: .78rem !important;
+  overflow-wrap: anywhere;
+}
+
+.rr-share-status:not(:empty) {
+  padding-top: 12px;
+}
+
+/* Dark mode */
+
+body.quarto-dark .rr-share,
+[data-bs-theme="dark"] .rr-share {
+  --rr-bg: #292c30;
+  --rr-text: #f3f4f6;
+  --rr-muted: #b9bec5;
+  --rr-border: #484b50;
+}
+
+body.quarto-dark .rr-share-buttons button,
+[data-bs-theme="dark"] .rr-share-buttons button {
+  background: #373b40;
+  color: #f3f4f6;
+  border-color: #555b61;
+}
+
+body.quarto-dark .rr-share-buttons button:hover,
+[data-bs-theme="dark"] .rr-share-buttons button:hover {
+  background: #a46c61;
+  border-color: #a46c61;
+}
+
+@media (max-width: 600px) {
+  .rr-share {
+    padding: 15px;
+  }
+
+  .rr-share-buttons {
+    gap: 8px;
+  }
+
+  .rr-share-buttons button {
+    padding: 9px 12px;
+    font-size: .8rem;
+  }
+}
+</style>
+
+<section class="rr-share" aria-label="Share this article">
+
+  <h3>Share this article</h3>
+
+  <p>
+    Interested in Transformers, language models, embedded systems,
+    or energy-efficient artificial intelligence?
+    Share this article with researchers, engineers, students,
+    educators, and anyone curious about how language models learn.
+  </p>
+
+  <div class="rr-share-buttons">
+
+    <button type="button" data-rr-platform="whatsapp">
+      WhatsApp
+    </button>
+
+    <button type="button" data-rr-platform="facebook">
+      Facebook
+    </button>
+
+    <button type="button" data-rr-platform="linkedin">
+      LinkedIn
+    </button>
+
+    <button type="button" data-rr-platform="x">
+      X
+    </button>
+
+    <button type="button" data-rr-platform="reddit">
+      Reddit
+    </button>
+
+    <button type="button" data-rr-platform="telegram">
+      Telegram
+    </button>
+
+    <button type="button" data-rr-platform="email">
+      Email
+    </button>
+
+    <button type="button" data-rr-platform="copy">
+      Copy Link
+    </button>
+
+  </div>
+
+  <p
+    id="rr-share-status"
+    class="rr-share-status"
+    role="status"
+    aria-live="polite">
+  </p>
+
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  const ARTICLE_TITLE =
+    "Training a Transformer Model from Scratch on a Microcontroller";
+
+  const ARTICLE_DESCRIPTION =
+    "Can we train a Transformer from scratch on a microcontroller " +
+    "with just 1 MiB of RAM? Explore a complete C++ implementation " +
+    "of an encoder-decoder Transformer, including multi-head attention, " +
+    "backpropagation, Adam optimization, character-level language " +
+    "modeling, and experimental measurements of training time, " +
+    "memory utilization, and energy consumption on a Teensy 4.1.";
+
+  const ARTICLE_URL =
+    document.querySelector('link[rel="canonical"]')?.href ||
+    window.location.origin + window.location.pathname;
+
+  const section = document.querySelector(".rr-share");
+
+  if (!section) return;
+
+  const status = section.querySelector("#rr-share-status");
+
+  function setStatus(message) {
+    if (status) {
+      status.textContent = message;
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+
+    document.body.appendChild(textarea);
+
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+
+    let successful = false;
+
+    try {
+      successful = document.execCommand("copy");
+    } catch (error) {
+      successful = false;
+    }
+
+    textarea.remove();
+
+    return successful;
+  }
+
+  async function copyArticleLink() {
+    let successful = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(ARTICLE_URL);
+        successful = true;
+      } catch (error) {
+        successful = fallbackCopy(ARTICLE_URL);
+      }
+    } else {
+      successful = fallbackCopy(ARTICLE_URL);
+    }
+
+    if (successful) {
+      setStatus("✓ Article link copied successfully!");
+    } else {
+      setStatus(
+        "Unable to copy automatically. Link: " + ARTICLE_URL
+      );
+    }
+  }
+
+  const encodedURL = encodeURIComponent(ARTICLE_URL);
+  const encodedTitle = encodeURIComponent(ARTICLE_TITLE);
+
+  const encodedMessage = encodeURIComponent(
+    ARTICLE_TITLE + "\n\n" +
+    ARTICLE_DESCRIPTION + "\n\n" +
+    "By Rick Rejeleene\n\n" +
+    ARTICLE_URL
+  );
+
+  const encodedTweet = encodeURIComponent(
+    "Can a microcontroller learn language?\n\n" +
+    "Training a Transformer from scratch in C++ on a Teensy 4.1 " +
+    "with just 1 MiB of RAM, and measuring the energy cost of learning.\n\n" +
+    "#TinyML #Transformers #EmbeddedAI #CPP"
+  );
+
+  const shareUrls = {
+    whatsapp:
+      "https://api.whatsapp.com/send?text=" +
+      encodedMessage,
+
+    facebook:
+      "https://www.facebook.com/sharer/sharer.php?u=" +
+      encodedURL,
+
+    linkedin:
+      "https://www.linkedin.com/sharing/share-offsite/?url=" +
+      encodedURL,
+
+    x:
+      "https://twitter.com/intent/tweet?text=" +
+      encodedTweet + "&url=" + encodedURL,
+
+    reddit:
+      "https://www.reddit.com/submit?url=" +
+      encodedURL + "&title=" + encodedTitle,
+
+    telegram:
+      "https://t.me/share/url?url=" +
+      encodedURL + "&text=" + encodedTitle,
+
+    email:
+      "mailto:?subject=" +
+      encodedTitle + "&body=" + encodedMessage
+  };
+
+  section.querySelectorAll("[data-rr-platform]")
+    .forEach(function (button) {
+
+      button.addEventListener("click", function () {
+
+        const platform = button.dataset.rrPlatform;
+
+        if (platform === "copy") {
+          copyArticleLink();
+          return;
+        }
+
+        if (platform === "email") {
+          window.location.href = shareUrls.email;
+          return;
+        }
+
+        const destination = shareUrls[platform];
+
+        if (!destination) {
+          setStatus("Unsupported sharing platform.");
+          return;
+        }
+
+        window.open(
+          destination,
+          "_blank",
+          "noopener,noreferrer"
+        );
+
+      });
+
+    });
+
+})();
+</script>
+```
+
+# Introduction: Short Story
+
+Machine Learning, Artificial Intelligence. These were the terms, I had heard during my undergraduate engineering degree in Chennai, India. 
+
+From 1990s to 2000s, In Tamil Nadu, the Job market was almost certain for IT services. So majority of the young graduates picked computer science as their major. The career-hierarchy was, the top graduates of the state either selected medicine or computer science engineering.
+
+In late 1990s, early 2000s, CS grads were booming, stories of being offered a full-time job by second or third year of college was normal. Many Tamil families would throw the statement, “My son/daughter has had campus recruitment, placement confirmed” While not many knew the inside-outside of Computer Science as a field, let alone specializations like Artificial Intelligence.
+
+For me, since my earliest age, I grew up with computers, I had my first email in 1st or 2nd grade at Yahoo Mail. I built my website in 3rd grade using Geo-cities. By 2005, I was creating artpacks for [GLTron](https://sourceforge.net/projects/gltron/), an open-source 3D video game, under the username `rikredsam`.
+
+Interestingly, more than two decades later, I discovered that the Internet Archive had preserved these contributions.
+
+::: {.callout-note collapse="true"}
+
+## My Early Computing History: 2005
+
+As a Teenager, I played video games, and around age of 13 and 14. I worked on this, the following artpacks appeared on GLTron's official website as early as July 28, 2005.
+
+![GLTron — One of my earliest contributions to an open-source video game, 2005.](../../images/teensy/gltron.jpg){.lightbox width="85%" fig-align="center"}
+
+| Artpack | Gameplay | Menu | Username | File Size |
+|:--------|:--------:|:----:|:---------|----------:|
+| dbz | ![](/../../images/teensy/dbz-preview.jpg){.lightbox width=150px} | ![](../../images/teensy/dbz-menu.jpg){.lightbox width=150px} | rikredsam | 3,436 KB |
+| Patterns | ![](/../../images/teensy/patterns-preview.jpg){.lightbox width=150px} | ![](../../images/teensy/patterns-menu.jpg){.lightbox width=150px} | rickredsam | 119 KB |
+| PiXELs | ![](/../../images/teensy/pixels-preview.jpg){.lightbox width=150px} | — | rikredsam | 150 KB |
+| spacetron | ![](/../../images/teensy/spacetron-preview.jpg){.lightbox width=150px} | ![](../../images/teensy/spacetron-menu.jpg){.lightbox width=150px} | rikredsam | 1,177 KB |
+| StarWars | ![](/../../images/teensy/starwars-preview.jpg){.lightbox width=150px} | ![](../../images/teensy/starwars-menu.jpg){.lightbox width=150px} | rikredsam | 1,720 KB |
+
+**Archived Records**
+
+- [GLTron Artpacks — July 28, 2005](https://web.archive.org/web/20050728161610/http://www.gltron.org/artpacks.php)
+- [GLTron Artpacks — February 22, 2009](https://web.archive.org/web/20090222224244/http://www.gltron.org/artpacks.php)
+- [GLTron Artpacks — May 30, 2023](https://web.archive.org/web/20230530102651/http://www.gltron.org/artpacks.php)
+
+:::
+
+While, I did hear about Machine Learning, I did not have much thought of its use-cases. In my Graduate work during 2014-2017, I took Professor Hamel’s class, theoretical computer science, he taught Artificial intelligence, but his research was primarily on Support Vector Machines, which again didn’t give me applications, much use-cases in the real-world. 
+
+Around 2017-2019, in my years working in industry, I realized Machine Learning, Deep Learning, which are subset of Artificial Intelligence might become mainstream due to increase of computational power. For me, it was Geoffrey Hinton’s work that persuaded and the use cases were incredible, I learnt you can program using machine learning to recognize objects in images, generate human-like audio, speech recognition, learn how to play video-games. 
+
+## Can Microcontrollers Learn Language?
+
+Fast-forward a few years, and we now have language models capable of writing software, translating languages, answering questions, and generating remarkably coherent essays. These models are typically trained on enormous computing clusters containing thousands of GPUs, consuming substantial amounts of electricity.
+
+| Which brings us to the focus of this article,
+| Can we train a Transformer model from scratch on a microcontroller with just 1 MB of RAM?
+| And if we can, how much energy does it take to learn?
+
+![A Teensy 4.1 Microcontroller with 600 MHz ARM Cortex-M7 processor](../../images/teensy/teensy41b.png)
+
+In my previous article, [Can a Microcontroller Learn? Implementing and Training Neural Networks from Scratch on the Pimoroni Explorer RP2350](https://rickrejeleene.me/Tamil/posts/2026-12-20-MicroControllerML/). 
+
+I explored a question inspired by [Dr. Komahan Boopathy](http://komahanb.github.io/), Could a microcontroller with just 520 KB of SRAM learn? And the answer was yes, it can. 
+
+Using neural networks implemented from scratch, we demonstrated that a microcontroller could learn the XOR function, classify nonlinear circular decision boundaries, and distinguish intertwined spirals. 
+
+**Now, can the microcontroller learn the statistical structure of human language?**\
+**How much memory would it require?**\
+**How long would it take?**\
+**How much electricity would it consume?**
+
+
+# What is a Language Model? 
+
+A Language model assigns a probability to each possible next word, or equivalently gives a probability distribution over possible next words *Speech and Language Processing* [@jurafsky2026, chap. 3].
+
+Formally, A Language model (LM) is a probabilistic model that defines a probability distribution over sequences of linguistic units, such as characters, subwords, or words, and can be used to estimate the likelihood of observing a particular sequence or predict subsequent tokens given a preceding context.
+
+Mathematically, a language model is a parameterized function which,
+
+$$
+\boxed{
+\begin{gathered}
+P_\theta : V^* \rightarrow [0,1] \\[6pt]
+P_\theta(w) \geq 0, \quad \forall w \in V^* \\[6pt]
+\sum_{w \in V^*} P_\theta(w) = 1
+\end{gathered}
+}
+$$
+
+a. Accepts a sequence of tokens as input from a vocabulary
+b. Assigns a probability between zero and one to that sequence
+c. Distributes a total probability mass of one across all possible sequences of tokens.
+
+So, The fundamental challenge of language modeling is learning this enormous probability distribution from a finite collection of observed text using a finite number of parameters.
+
+In implementation, an autoregressive language model learns the probability of a sequence by predicting one token at a time, using the chain rule of probability.
+
+$$
+P_\theta(w_1,\ldots,w_n)
+=
+\prod_{t=1}^{n} P_\theta(w_t \mid w_1,\ldots,w_{t-1})
+$$
+
+For example, given "Butter Chicken is", a language model estimates the probability of possible next words such as "delicious", "tasty", or "good". By repeatedly predicting the next token, a language model can generate text.
+
+# What Is a Transformer model?
+
+The Transformer architecture was introduced in 2017 by Vaswani et al. in their seminal paper, *Attention Is All You Need* [@vaswani2017attention].
+
+![The Transformer architecture. Adapter from Figure 1 of *Attention Is All You Need*, Vaswani et al. (2017) [@vaswani2017attention].](../../images/teensy/transformer.webp){#fig-transformer .lightbox width="65%" fig-align="center"}
+
+Before Transformers were introduced, Recurrent Neural Networks (RNNs)[@elman1990finding], Long Short-Term Memory (LSTM) [@hochreiter1997long] networks were widely used for processing sequential data, including human language. The key limitation of these architectures was due to their sequential nature, dependency on previous state, parallelization during training was not possible. 
+
+They key innovation of the Transformer architecture is a mechanism called **attention**, allowing relationships between tokens to be learned in parallel during training.
+
+## Attention Mechanisms
+
+Take an example sentence, "The North Pole is at 90° north latitude in the middle of the Arctic Ocean." What does the word, "middle" refer to in this sentence? The word "middle" refers to the "Arctic Ocean." As a human, we can easily understand that "middle" refers to "Arctic Ocean" because of inference and reasoning. But how does a model learn this relationship?
+
+In short the model learns through, **Self-attention mechanisms.** 
+
+**Self-attention mechanisms**, allows each token to assign different degrees of importance to other accessible tokens in a sequence, producing a contextual representation of that token.
+
+Mathematically, the self-attention mechanisms computes a weighted sum of the representations of all tokens in the sequence, where the weights are determined by the similarity between the token being processed and all other tokens.
+
+$$
+\boxed{
+\text{Attention}(Q,K,V)
+=
+\text{softmax}\left(
+\frac{QK^\top}{\sqrt{d_k}}
+\right)V
+}
+$$
+
+Where, 
+
+- **Query ($Q$):** What information am I looking for?\
+- **Key ($K$):** What information can each token be matched against?\
+- **Value ($V$):** What information does each token contribute?\
+- **$d_k$:** The dimensionality of the keys.\
+
+Attention scores can be computed using different mechanisms, including additive and multiplicative attention. The original Transformer architecture employs scaled dot-product attention, a computationally efficient form of multiplicative attention, within a multi-head attention framework that allows the model to capture different relationships between tokens simultaneously [@vaswani2017attention]
+
+All three mechanisms use scaled dot-product attention but differ in where the queries, keys, and values originate and which tokens are accessible during computation [@vaswani2017attention].
+
+Consider the following example.
+
+**Input:** The North Pole is located in the _____\
+**Expected continuation:** Arctic Ocean.
+
+::: {.transformer-table .attention-table}
+
+| Mechanism | Query | Key & Value | Purpose |
+|:----------|:------|:------------|:--------|
+| **Encoder Self-Attention** | Encoder | Encoder | Learns relationships among input tokens. |
+| **Masked Decoder Self-Attention** | Decoder | Decoder | Prevents access to future tokens during prediction. |
+| **Cross-Attention** | Decoder | Encoder | Retrieves relevant information from the encoded input. |
+
+: Three attention mechanisms in the original Transformer architecture. {#tbl-attention-mechanisms tbl-colwidths="[26,15,17,42]"}
+
+:::
+
+In our example,
+
+- **Encoder Self-Attention:** Learns relationships between words such as "North", "Pole", and "located".
+- **Masked Decoder Self-Attention:** Allows the decoder to use "Arctic" when predicting "Ocean", without accessing future tokens.
+- **Cross-Attention:** Allows the decoder to consult the encoded input, particularly information about the "North Pole", while generating "Arctic Ocean".
+
+## Components of a Transformer Model
+
+::: {.transformer-table}
+| Component | Purpose |
+|:----------|:--------|
+| **Token Embedding** | Converts tokens into dense numerical vectors. |
+| **Positional Encoding** | Provides information about token order. |
+| **Self-Attention** | Learns contextual relationships between tokens. |
+| **Multi-Head Attention** | Captures multiple relationships simultaneously across different representation subspaces. |
+| **Feed-Forward Network** | Applies nonlinear transformations to each token representation. |
+| **Residual Connections** | Facilitate information and gradient flow across layers. |
+| **Layer Normalization** | Normalizes activations to help stabilize training. |
+| **Linear Projection** | Converts hidden representations into vocabulary scores (logits). |
+| **Softmax** | Converts logits into a probability distribution over the vocabulary. |
+
+: Principal components of a Transformer-based language model. {#tbl-transformer-components}
+
+:::
+
+## Which Transformer Architecture Will We Implement?
+
+The original Transformer consisted of two major components, an encoder and a decoder, and was developed primarily for machine translation [@vaswani2017attention].
+
+Over time, three major architectural variants emerged.
+
+::: {.transformer-table}
+
+| Architecture | Example | Typical Applications |
+|:-------------|:--------|:---------------------|
+| **Encoder-only** | BERT | Text classification, named entity recognition and sentiment analysis. |
+| **Decoder-only** | GPT | Autoregressive text generation, conversational AI and code generation. |
+| **Encoder-Decoder** | T5 | Machine translation, text summarization and sequence-to-sequence tasks. |
+
+: Comparison of the three major Transformer architectures. {#tbl-transformer-architectures}
+
+:::
+
+We will implement the Transformer architectures from scratch in C++ on the Teensy 4.1.
+
+**Encoder-Decoder Transformer:** Following the architecture introduced by Vaswani et al. [@vaswani2017attention], scaled down to accommodate 1 MB of RAM
+
+# Building a Transformer model from Scratch in C++
+
+Having understood the mathematical foundations of a Transformer, let us now implement one from scratch in C++.
+
+We will begin with an encoder-decoder Transformer, implementing the mathematical operations, forward propagation, backpropagation, and parameter optimization without relying on external machine learning frameworks such as PyTorch or TensorFlow.
+
+C++ is a general purpose, compiled, statically typed, multi-paradigm programming language.
+This allows fine-grained control over memory allocation, data representation, and computational execution. 
+
+C++ is generally significantly faster than pure Python when implementing a Transformer from scratch, because it compiles into machine code, stores numbers side by side in memory, while pure python uses interpreter for each math operation, looping on objects. These differences become particularly significant in computationally intensive operations such as matrix multiplication, self-attention, and gradient computation.
+
+## Dataset Selection and Preprocessing
+
+For this experiment, we will use Lewis Carroll's *Alice's Adventures in Wonderland* (1865), available through [Project Gutenberg](https://www.gutenberg.org/ebooks/11).
+
+The dataset is sufficiently small to fit within the flash memory of the Teensy 4.1 and contains natural English sentences, recurring characters, conversations, and grammatical structures. We divide the dataset by chapter to prevent overlapping training and evaluation sequences.
+
+::: {.transformer-table}
+
+| Dataset | Chapters | Characters |
+|:--------|:---------|-----------:|
+| **Training** | I–X | 114,234 |
+| **Validation** | XI | 9,714 |
+| **Testing** | XII | 10,917 |
+| **Total** | 12 | **134,865** |
+
+: Distribution of characters after preprocessing. {#tbl-dataset}
+
+:::::
+
+## Text Preprocessing and Tokenization
+
+We convert all uppercase characters to lowercase and replace consecutive non-alphabetic characters with a single space.
+Our vocabulary consists of 26 English letters and one space character.
+
+$$
+|\mathcal{V}| = 27
+$$
+
+Each character is assigned a unique numerical identifier.
+
+::: {.transformer-table}
+
+| Character | Token ID |
+|:----------|---------:|
+| Space | 0 |
+| a | 1 |
+| b | 2 |
+| c | 3 |
+| ... | ... |
+| z | 26 |
+
+: Character-level vocabulary. {#tbl-vocabulary}
+
+:::
+
+The following C++ functions convert characters into numerical identifiers and vice versa.
+
+```cpp
+inline int token(char c) {
+    return c == ' ' ? 0 : c - 'a' + 1;
+}
+
+inline char symbol(int id) {
+    return id ? char('a' + id - 1) : ' ';
+}
+```
+
+For example, the word "alice" becomes:
+
+$$
+\text{alice} \rightarrow [1,12,9,3,5]
+$$
+
+An additional start token, assigned the identifier 27, is used exclusively as a decoder input.
+
+## Preparing Training Examples
+
+We extract sequences of 32 consecutive characters from the training dataset.
+The first 16 characters are supplied to the encoder, while the remaining 16 characters serve as prediction targets for the decoder.
+
+Consider the first training window from our dataset.
+
+```text
+Encoder Input:  "down the rabbit "
+Target Output:  "hole alice was b"
+```
+
+During training, we provide the decoder with the correct preceding characters, shifted by one position. This technique is known as **teacher forcing**.
+
+```text
+Encoder Input:  down the rabbit
+Decoder Input:  <BOS>hole alice was 
+Target Output:  hole alice was b
+```
+
+Here, `<BOS>` represents the beginning-of-sequence token.
+
+## Model Architecture and Hyperparameters
+
+Given the memory constraints of the Teensy 4.1, we will implement a miniature Transformer architecture.
+
+::: {.transformer-table}
+
+| Hyperparameter | Symbol | Value |
+|:---------------|:------:|------:|
+| **Vocabulary Size** | $V$ | 27 |
+| **Sequence Length** | $N$ | 16 |
+| **Embedding Dimension** | $d_{model}$ | 16 |
+| **Attention Heads** | $h$ | 2 |
+| **Dimension per Head** | $d_k$ | 8 |
+| **Feed-Forward Dimension** | $d_{ff}$ | 32 |
+| **Encoder Layers** | | 1 |
+| **Decoder Layers** | | 1 |
+| **Learning Rate** | $\eta$ | 0.002 |
+| **Training Updates** | | 4,000 |
+| **Numerical Precision** | | FP32 |
+| **Optimizer** | | Adam |
+
+: Transformer model configuration. {#tbl-hyperparameters}
+
+:::
+
+We define these architectural constants in C++.
+
+```cpp
+using Real = float;
+
+constexpr int N = 16;
+constexpr int D = 16;
+constexpr int Heads = 2;
+constexpr int K = D / Heads;
+constexpr int F = 32;
+constexpr int V = 27;
+constexpr int Start = V;
+```
+
+Using `constexpr` allows the compiler to determine these dimensions at compile time, enabling fixed-size memory allocation.
+
+## How Many Parameters Does Our Transformer Have?
+
+Before implementing the individual components, let us calculate the number of trainable parameters.
+
+::: {.transformer-table}
+
+| Component | Calculation | Parameters |
+|:----------|:------------|-----------:|
+| **Token Embeddings** | $28 \times 16$ | 448 |
+| **Positional Embeddings** | $2 \times 16 \times 16$ | 512 |
+| **Attention Projections** | $3 \times 4 \times 16^2$ | 3,072 |
+| **Feed-Forward Networks** | $2 \times 2 \times 16 \times 32$ | 2,048 |
+| **Layer Normalization** | $7 \times 2 \times 16$ | 224 |
+| **Output Projection** | $16 \times 27$ | 432 |
+| **Total** | | **6,736** |
+
+: Trainable parameters in our encoder-decoder Transformer. {#tbl-parameters}
+
+:::
+
+Our implementation uses shared token embeddings, separate learned positional embeddings for the encoder and decoder, and linear projections without bias terms. The total parameter count can be calculated programmatically.
+
+```cpp
+constexpr int Count =
+    (V + 1) * D
+    + 2 * N * D
+    + 12 * D * D
+    + 4 * D * F
+    + 14 * D
+    + D * V;
+```
+
+## Memory Requirements
+
+A single 32-bit floating-point number occupies four bytes.
+Consequently, storing 6,736 trainable parameters requires:
+
+$$
+M_{\text{weights}} = 6736 \times 4
+$$
+
+$$
+\boxed{M_{\text{weights}} = 26,944 \text{ bytes}}
+$$
+
+However, training a neural network requires additional memory for gradients, optimizer states, and intermediate activations.
+The Adam optimizer maintains two additional values for each trainable parameter, the first and second moment estimates.
+
+::: {.transformer-table}
+
+| Memory Component | Bytes |
+|:-----------------|------:|
+| **Model Parameters** | 26,944 |
+| **Gradients** | 26,944 |
+| **Adam First Moment** | 26,944 |
+| **Adam Second Moment** | 26,944 |
+| **Total** | **107,776** |
+
+: Memory requirements for parameters, gradients and optimizer states. {#tbl-training-memory}
+
+:::
+
+Mathematically,
+
+$$
+M_{\text{training}} =
+M_{\text{weights}} +
+M_{\text{gradients}} +
+M_{\text{Adam}} +
+M_{\text{activations}} +
+M_{\text{other}}
+$$
+
+We allocate the parameter and optimizer arrays using fixed-size C++ arrays.
+
+```cpp
+struct Params {
+    Real w[Count];  // Trainable parameters
+    Real g[Count];  // Gradients
+    Real m[Count];  // First moment
+    Real v[Count];  // Second moment
+};
+```
+
+## Implementing Softmax
+
+The softmax function converts a vector of numerical scores into a probability distribution.
+
+$$
+\boxed{
+\text{Softmax}(x_i)
+=
+\frac{e^{x_i}}{\sum_{j=1}^{n} e^{x_j}}
+}
+$$
+
+To improve numerical stability, we subtract the maximum input value before exponentiation.
+
+```cpp
+inline Real softmax(Real* a, int n) {
+
+    Real mx = a[0];
+    Real sum = 0;
+
+    for (int i = 1; i < n; i++)
+        if (a[i] > mx)
+            mx = a[i];
+
+    for (int i = 0; i < n; i++) {
+        a[i] = exp(a[i] - mx);
+        sum += a[i];
+    }
+
+    for (int i = 0; i < n; i++)
+        a[i] /= sum;
+
+    return mx + log(sum);
+}
+```
+
+The function stores the normalized probabilities in the input array and returns the log-sum-exp value used in calculating cross-entropy loss.
+
+## Implementing Matrix Multiplication
+
+Matrix multiplication is one of the fundamental mathematical operations underlying neural networks and Transformer architectures.
+
+Given two matrices,
+
+$$
+A \in \mathbb{R}^{m \times n},
+\qquad
+B \in \mathbb{R}^{n \times p}
+$$
+
+Their product is,
+
+$$
+C = AB
+$$
+
+Where each element of the resulting matrix is computed as,
+
+$$
+\boxed{
+C_{ij} = \sum_{k=1}^{n} A_{ik}B_{kj}
+}
+$$
+
+Unlike Python, where we could use libraries such as NumPy or PyTorch, we will implement these operations directly in C++.
+
+First, we define a data structure to store intermediate representations and their corresponding gradients.
+
+```cpp
+template<int C = D>
+struct Rows {
+
+    Real x[N][C];
+    Real dx[N][C];
+
+    void clear() {
+        memset(dx, 0, sizeof(dx));
+    }
+};
+
+using State = Rows<D>;
+```
+
+Here, `x` stores the values computed during forward propagation, while `dx` stores their gradients during backpropagation.
+
+The template parameter `C` determines the number of columns at compile time.
+
+### Linear Transformation
+
+A linear transformation projects an input matrix into another representation.
+
+$$
+Y = XW
+$$
+
+Where,
+
+- $X$ represents the input matrix.
+- $W$ represents the trainable weight matrix.
+- $Y$ represents the resulting output matrix.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Matrix Multiplication
+
+```cpp
+template<int A, int B>
+struct Linear {
+
+    int base;
+
+    void init(Params& p) {
+        base = p.alloc(
+            A * B,
+            sqrt(Real(6) / (A + B))
+        );
+    }
+
+    void run(
+        Params& p,
+        Rows<A>& a,
+        Rows<B>& b,
+        bool back
+    ) {
+
+        for (int t = 0; t < N; t++) {
+
+            if (!back)
+                memset(b.x[t], 0, sizeof(b.x[t]));
+
+            for (int i = 0; i < A; i++) {
+
+                int r = base + i * B;
+
+                if (!back) {
+
+                    for (int j = 0; j < B; j++) {
+                        b.x[t][j] +=
+                            a.x[t][i] * p.w[r + j];
+                    }
+
+                } else {
+
+                    for (int j = 0; j < B; j++) {
+
+                        p.g[r + j] +=
+                            a.x[t][i] * b.dx[t][j];
+
+                        a.dx[t][i] +=
+                            p.w[r + j] * b.dx[t][j];
+                    }
+                }
+            }
+        }
+    }
+};
+```
+
+:::
+
+The same implementation supports both forward propagation and backpropagation through the Boolean variable `back`.
+
+The weight matrices use Xavier uniform initialization.
+
+## Token Embeddings
+
+Although we have converted characters into numerical identifiers, these identifiers do not inherently represent linguistic relationships.
+
+For example, the numerical identifiers of the characters `a`, `b`, and `c` are 1, 2, and 3, respectively. These numerical distances have no meaningful linguistic interpretation.
+
+Instead, we associate each token with a trainable vector of floating-point numbers.
+
+$$
+E \in \mathbb{R}^{|\mathcal{V}_{in}| \times d_{model}}
+$$
+
+In our implementation,
+
+$$
+E \in \mathbb{R}^{28 \times 16}
+$$
+
+Consequently, each character is represented by a vector containing 16 trainable values.
+
+The embedding of a token $w_t$ is obtained by selecting the corresponding row from the embedding matrix.
+
+$$
+\boxed{
+e_t = E[w_t]
+}
+$$
+
+For example,
+
+$$
+E[\text{a}] =
+[0.12,-0.31,0.07,\ldots,0.24]
+$$
+
+These illustrative values are initially randomized and subsequently updated during training.
+
+## Positional Embeddings
+
+Consider the following two sentences.
+
+> The dog chased the cat.
+
+> The cat chased the dog.
+
+Both sentences contain identical words but convey different meanings.
+
+The order in which tokens appear is therefore important.
+
+Since self-attention alone does not inherently encode absolute token positions, we introduce positional information.
+
+The original Transformer used sinusoidal positional encodings [@vaswani2017attention]. In our implementation, we use learned positional embeddings.
+
+$$
+P \in \mathbb{R}^{N \times d_{model}}
+$$
+
+The input representation at position $t$ becomes,
+
+$$
+\boxed{
+X_t = E[w_t] + P_t
+}
+$$
+
+We maintain separate positional embeddings for the encoder and decoder while sharing their token embedding matrix.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Token and Positional Embeddings
+
+```cpp
+void embed(
+    State& a,
+    int t,
+    int id,
+    int pos,
+    bool back
+) {
+
+    for (int i = 0; i < D; i++) {
+
+        int l = embedding + id * D + i;
+        int r = pos + t * D + i;
+
+        if (back) {
+
+            p.g[l] += a.dx[t][i];
+            p.g[r] += a.dx[t][i];
+
+        } else {
+
+            a.x[t][i] =
+                p.w[l] + p.w[r];
+        }
+    }
+}
+```
+
+:::
+
+During backpropagation, the gradient is distributed to both the token embedding and the corresponding positional embedding.
+
+## Layer Normalization
+
+As information propagates through a neural network, the magnitude and distribution of intermediate activations can change.
+
+Layer normalization helps stabilize training by normalizing the features of each token representation [@ba2016layer].
+
+Given an input vector $x$, we compute its mean,
+
+$$
+\mu =
+\frac{1}{d}
+\sum_{i=1}^{d} x_i
+$$
+
+And its variance,
+
+$$
+\sigma^2 =
+\frac{1}{d}
+\sum_{i=1}^{d}(x_i-\mu)^2
+$$
+
+The normalized representation is,
+
+$$
+\hat{x}_i =
+\frac{x_i-\mu}
+{\sqrt{\sigma^2+\epsilon}}
+$$
+
+Finally, we introduce two trainable parameters, gain $\gamma$ and bias $\beta$.
+
+$$
+\boxed{
+y_i = \gamma_i \hat{x}_i + \beta_i
+}
+$$
+
+We use $\epsilon=10^{-5}$ for numerical stability.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Layer Normalization
+
+```cpp
+struct Norm {
+
+    int gain, bias;
+
+    Real inv[N];
+    Real z[N][D];
+
+    void init(Params& p) {
+
+        gain = p.alloc(D, 0, 1);
+        bias = p.alloc(D, 0);
+    }
+
+    void run(
+        Params& p,
+        State& a,
+        State& b,
+        bool back
+    ) {
+
+        for (int t = 0; t < N; t++) {
+
+            Real s = 0;
+            Real r = 0;
+
+            if (!back) {
+
+                for (Real x : a.x[t])
+                    s += x;
+
+                s /= D;
+
+                for (Real x : a.x[t])
+                    r += (x - s) * (x - s);
+
+                inv[t] =
+                    1 / sqrt(r / D + Real(1e-5));
+
+                for (int i = 0; i < D; i++) {
+
+                    z[t][i] =
+                        (a.x[t][i] - s) * inv[t];
+
+                    b.x[t][i] =
+                        z[t][i] * p.w[gain + i]
+                        + p.w[bias + i];
+                }
+
+            } else {
+
+                Real dz[D];
+
+                for (int i = 0; i < D; i++) {
+
+                    Real dy = b.dx[t][i];
+
+                    p.g[gain + i] +=
+                        dy * z[t][i];
+
+                    p.g[bias + i] += dy;
+
+                    dz[i] =
+                        dy * p.w[gain + i];
+
+                    s += dz[i];
+
+                    r += dz[i] * z[t][i];
+                }
+
+                for (int i = 0; i < D; i++) {
+
+                    a.dx[t][i] += inv[t] *
+                        (dz[i] -
+                        (s + z[t][i] * r) / D);
+                }
+            }
+        }
+    }
+};
+```
+
+:::
+
+Our implementation uses pre-layer normalization, where normalization is performed before each attention and feed-forward sublayer.
+
+## Scaled Dot-Product Attention
+
+We previously introduced the mathematical formulation of attention.
+
+$$
+\boxed{
+\text{Attention}(Q,K,V)
+=
+\text{softmax}
+\left(
+\frac{QK^\top}{\sqrt{d_k}}
+\right)V
+}
+$$
+
+Let us now implement each mathematical operation individually.
+
+### Computing Queries, Keys and Values
+
+Given an input representation $X$, we introduce three independent trainable weight matrices.
+
+$$
+W_Q,W_K,W_V
+\in
+\mathbb{R}^{d_{model}\times d_{model}}
+$$
+
+The queries, keys and values for self-attention are computed as follows.
+
+$$
+Q = XW_Q
+$$
+
+$$
+K = XW_K
+$$
+
+$$
+V = XW_V
+$$
+
+In our implementation, these projections are represented by three linear transformations.
+
+```cpp
+Linear<D,D> query;
+Linear<D,D> key;
+Linear<D,D> value;
+```
+
+Their corresponding forward operations are,
+
+```cpp
+query.run(p, u, q, false);
+key.run(p, source, k, false);
+value.run(p, source, v, false);
+```
+
+For self-attention, `source` corresponds to the normalized input `u`. For cross-attention, it corresponds to the encoder output.
+
+### Computing Attention Scores
+
+We calculate the dot product between each query and the accessible keys.
+
+$$
+s_{ij}
+=
+\frac{q_i \cdot k_j}{\sqrt{d_k}}
+$$
+
+The scaling factor prevents the magnitude of the dot products from growing excessively as the dimensionality increases.
+
+```cpp
+Real score = 0;
+
+for (int i = start; i < end; i++) {
+
+    score += q.x[t][i] * k.x[j][i];
+}
+
+w[j] = score * scale;
+```
+
+Where,
+
+```cpp
+const Real scale = 1 / sqrt(Real(K));
+```
+
+In our experiment,
+
+$$
+d_k = \frac{16}{2} = 8
+$$
+
+$$
+\frac{1}{\sqrt{8}} \approx 0.353553
+$$
+
+### Computing Attention Weights
+
+We apply the softmax function to convert the attention scores into normalized weights.
+
+$$
+\alpha_{ij}
+=
+\frac{\exp(s_{ij})}
+{\sum_k \exp(s_{ik})}
+$$
+
+```cpp
+softmax(w, n);
+```
+
+For each query, the attention weights sum to one.
+
+$$
+\sum_j \alpha_{ij} = 1
+$$
+
+### Computing the Contextual Representation
+
+Finally, we compute a weighted sum of the accessible value vectors.
+
+$$
+\boxed{
+o_i = \sum_j \alpha_{ij}v_j
+}
+$$
+
+```cpp
+for (int i = start; i < end; i++) {
+
+    Real s = 0;
+
+    for (int j = 0; j < n; j++) {
+
+        s += w[j] * v.x[j][i];
+    }
+
+    context.x[t][i] = s;
+}
+```
+
+## Multi-Head Attention
+
+Instead of computing attention using a single representation, multi-head attention divides the projected representation into multiple smaller subspaces.
+
+Each attention head independently computes scaled dot-product attention.
+
+$$
+\text{head}_i =
+\text{Attention}
+(Q_i,K_i,V_i)
+$$
+
+The resulting representations are concatenated and projected using another trainable weight matrix $W_O$.
+
+$$
+\boxed{
+\text{MultiHead}(Q,K,V)
+=
+\text{Concat}
+(\text{head}_1,\ldots,\text{head}_h)W_O
+}
+$$
+
+Our implementation uses two attention heads.
+
+::: {.transformer-table}
+
+| Configuration | Value |
+|:--------------|------:|
+| Embedding dimension | 16 |
+| Number of heads | 2 |
+| Dimensions per head | 8 |
+| Attention matrix per head | $16 \times 16$ |
+| Attention weights per module | 512 |
+
+: Multi-head attention configuration. {#tbl-attention-config}
+
+:::
+
+```cpp
+for (int h = 0; h < Heads; h++) {
+
+    int start = h * K;
+    int end = start + K;
+
+    // Compute attention for this head.
+}
+```
+
+Although attention heads are mathematically independent, our microcontroller implementation processes them sequentially.
+
+## Masked Self-Attention
+
+During training, the decoder receives the expected output sequence shifted by one position.
+
+Without a causal mask, the decoder could access future characters and effectively obtain the answer it is supposed to predict.
+
+We prevent this by restricting attention to the current and preceding positions.
+
+Mathematically,
+
+$$
+M_{ij} =
+\begin{cases}
+0 & j \leq i \\
+-\infty & j > i
+\end{cases}
+$$
+
+The masked attention operation becomes,
+
+$$
+\boxed{
+\text{Attention}(Q,K,V)
+=
+\text{softmax}
+\left(
+\frac{QK^\top}{\sqrt{d_k}}+M
+\right)V
+}
+$$
+
+For a sequence containing four tokens, the causal mask is,
+
+$$
+M =
+\begin{bmatrix}
+0 & -\infty & -\infty & -\infty \\
+0 & 0 & -\infty & -\infty \\
+0 & 0 & 0 & -\infty \\
+0 & 0 & 0 & 0
+\end{bmatrix}
+$$
+
+We can avoid allocating an additional mask matrix by restricting the number of keys processed at each position.
+
+```cpp
+int n = causal ? t + 1 : N;
+```
+
+For example,
+
+::: {.transformer-table}
+
+| Position | Accessible Positions |
+|:---------|:---------------------|
+| 0 | 0 |
+| 1 | 0, 1 |
+| 2 | 0, 1, 2 |
+| 3 | 0, 1, 2, 3 |
+
+: Accessible token positions under causal masking. {#tbl-causal-mask}
+
+:::
+
+This eliminates the need to explicitly store the causal mask and avoids computing attention scores for inaccessible positions.
+
+## Cross-Attention
+
+Cross-attention establishes the connection between the encoder and decoder.
+
+The decoder generates the queries, while the encoder provides the keys and values.
+
+Let $H$ represent the encoder output and $Y$ represent the normalized decoder representation.
+
+$$
+Q = YW_Q
+$$
+
+$$
+K = HW_K
+$$
+
+$$
+V = HW_V
+$$
+
+Consequently,
+
+$$
+\boxed{
+\text{CrossAttention}(Y,H)
+=
+\text{softmax}
+\left(
+\frac{(YW_Q)(HW_K)^\top}
+{\sqrt{d_k}}
+\right)HW_V
+}
+$$
+
+In C++, we can reuse the same attention implementation by selecting the appropriate source for the keys and values.
+
+```cpp
+State& source = memory ? *memory : u;
+```
+
+When `memory` is provided, the keys and values are derived from the encoder output. Otherwise, they are derived from the normalized input of the current attention layer.
+
+## Residual Connections
+
+Residual connections allow information to bypass a neural network sublayer and be added directly to its output.
+
+$$
+\boxed{
+Y = X + F(X)
+}
+$$
+
+They also provide a direct path for gradients during backpropagation.
+
+Our implementation uses residual connections around both attention and feed-forward sublayers.
+
+```cpp
+inline void skip(
+    State& a,
+    State& b,
+    bool back
+) {
+
+    for (int t = 0; t < N; t++) {
+
+        for (int i = 0; i < D; i++) {
+
+            if (back)
+                a.dx[t][i] += b.dx[t][i];
+
+            else
+                b.x[t][i] += a.x[t][i];
+        }
+    }
+}
+```
+
+## Implementing the Complete Attention Module
+
+We can now combine multi-head attention, causal masking, cross-attention, layer normalization and residual connections into a single reusable C++ structure.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Complete Attention Module
+
+```cpp
+struct Attention {
+
+    Norm norm;
+
+    Linear<D,D> query;
+    Linear<D,D> key;
+    Linear<D,D> value;
+    Linear<D,D> output;
+
+    State u, q, k, v, context;
+
+    Real weights[Heads][N][N];
+
+    void init(Params& p) {
+
+        norm.init(p);
+
+        query.init(p);
+        key.init(p);
+        value.init(p);
+        output.init(p);
+    }
+
+    void run(
+        Params& p,
+        State& a,
+        State* memory,
+        State& b,
+        bool causal,
+        bool back
+    ) {
+
+        State& source = memory ? *memory : u;
+
+        if (!back) {
+
+            b.clear();
+            u.clear();
+            q.clear();
+            k.clear();
+            v.clear();
+            context.clear();
+
+            norm.run(p, a, u, false);
+
+            query.run(p, u, q, false);
+            key.run(p, source, k, false);
+            value.run(p, source, v, false);
+
+        } else {
+
+            skip(a, b, true);
+
+            output.run(
+                p, context, b, true
+            );
+        }
+
+        const Real scale =
+            1 / sqrt(Real(K));
+
+        for (int h = 0; h < Heads; h++) {
+
+            for (int t = 0; t < N; t++) {
+
+                int start = h * K;
+                int end = start + K;
+
+                int n = causal ? t + 1 : N;
+
+                Real* w = weights[h][t];
+
+                if (!back) {
+
+                    for (int j = 0; j < n; j++) {
+
+                        Real score = 0;
+
+                        for (int i = start; i < end; i++) {
+
+                            score +=
+                                q.x[t][i] * k.x[j][i];
+                        }
+
+                        w[j] = score * scale;
+                    }
+
+                    softmax(w, n);
+
+                    for (int i = start; i < end; i++) {
+
+                        Real s = 0;
+
+                        for (int j = 0; j < n; j++) {
+
+                            s += w[j] * v.x[j][i];
+                        }
+
+                        context.x[t][i] = s;
+                    }
+
+                } else {
+
+                    Real dw[N];
+                    Real dot = 0;
+
+                    for (int j = 0; j < n; j++) {
+
+                        dw[j] = 0;
+
+                        for (int i = start; i < end; i++) {
+
+                            dw[j] +=
+                                context.dx[t][i] *
+                                v.x[j][i];
+
+                            v.dx[j][i] +=
+                                w[j] * context.dx[t][i];
+                        }
+
+                        dot += w[j] * dw[j];
+                    }
+
+                    for (int j = 0; j < n; j++) {
+
+                        Real ds =
+                            w[j] * (dw[j] - dot) * scale;
+
+                        for (int i = start; i < end; i++) {
+
+                            q.dx[t][i] +=
+                                ds * k.x[j][i];
+
+                            k.dx[j][i] +=
+                                ds * q.x[t][i];
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!back) {
+
+            output.run(p, context, b, false);
+
+            skip(a, b, false);
+
+        } else {
+
+            value.run(p, source, v, true);
+
+            key.run(p, source, k, true);
+
+            query.run(p, u, q, true);
+
+            norm.run(p, a, u, true);
+        }
+    }
+};
+```
+
+:::
+
+The same structure implements all three attention mechanisms.
+
+::: {.transformer-table}
+
+| Mechanism | Memory | Causal |
+|:----------|:-------|:-------|
+| Encoder Self-Attention | `nullptr` | `false` |
+| Decoder Self-Attention | `nullptr` | `true` |
+| Cross-Attention | Encoder output | `false` |
+
+: Configuration of the reusable attention module. {#tbl-attention-implementation}
+
+:::
+
+## Feed-Forward Neural Network
+
+Following attention, each token representation passes through a feed-forward neural network independently.
+
+Our implementation consists of two linear transformations separated by a Rectified Linear Unit (ReLU) activation function.
+
+$$
+\text{ReLU}(x) = \max(0,x)
+$$
+
+$$
+\boxed{
+\text{FFN}(X) =
+\text{ReLU}(XW_1)W_2
+}
+$$
+
+The first transformation expands the representation from 16 dimensions to 32 dimensions. The second projects it back to 16 dimensions.
+
+$$
+16 \rightarrow 32 \rightarrow 16
+$$
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Feed-Forward Network
+
+```cpp
+struct Feed {
+
+    Norm norm;
+
+    State u;
+
+    Rows<F> hidden;
+
+    Linear<D,F> up;
+    Linear<F,D> down;
+
+    void init(Params& p) {
+
+        norm.init(p);
+
+        up.init(p);
+        down.init(p);
+    }
+
+    void run(
+        Params& p,
+        State& a,
+        State& b,
+        bool back
+    ) {
+
+        if (!back) {
+
+            b.clear();
+            u.clear();
+            hidden.clear();
+
+            norm.run(p, a, u, false);
+
+            up.run(p, u, hidden, false);
+
+            for (auto& row : hidden.x) {
+
+                for (Real& x : row) {
+
+                    if (x < 0)
+                        x = 0;
+                }
+            }
+
+            down.run(p, hidden, b, false);
+
+            skip(a, b, false);
+
+        } else {
+
+            skip(a, b, true);
+
+            down.run(p, hidden, b, true);
+
+            for (int t = 0; t < N; t++) {
+
+                for (int i = 0; i < F; i++) {
+
+                    if (hidden.x[t][i] <= 0)
+                        hidden.dx[t][i] = 0;
+                }
+            }
+
+            up.run(p, u, hidden, true);
+
+            norm.run(p, a, u, true);
+        }
+    }
+};
+```
+
+:::
+
+## Assembling the Encoder
+
+Having implemented the individual mathematical operations, we can now assemble the encoder.
+
+Our encoder consists of the following components.
+
+1. Token embeddings
+2. Positional embeddings
+3. Layer normalization
+4. Multi-head self-attention
+5. Residual connection
+6. Layer normalization
+7. Feed-forward neural network
+8. Residual connection
+9. Final layer normalization
+
+Mathematically,
+
+$$
+H_1 =
+X+\text{MHA}(\text{LN}(X))
+$$
+
+$$
+H_2 =
+H_1+\text{FFN}(\text{LN}(H_1))
+$$
+
+$$
+H = \text{LN}(H_2)
+$$
+
+The corresponding C++ implementation becomes surprisingly compact because the individual components have already been implemented.
+
+```cpp
+encoder.run(
+    p, src, nullptr, e1, false, false
+);
+
+encFeed.run(
+    p, e1, e2, false
+);
+
+encNorm.run(
+    p, e2, memory, false
+);
+```
+
+The resulting `memory` matrix contains the contextual representations of the 16 input characters.
+
+$$
+H \in \mathbb{R}^{16 \times 16}
+$$
+
+## Assembling the Decoder
+
+The decoder consists of an additional cross-attention sublayer that retrieves information from the encoder.
+
+Mathematically,
+
+$$
+Y_1 =
+Y+\text{MaskedMHA}(\text{LN}(Y))
+$$
+
+$$
+Y_2 =
+Y_1+\text{CrossAttention}(\text{LN}(Y_1),H)
+$$
+
+$$
+Y_3 =
+Y_2+\text{FFN}(\text{LN}(Y_2))
+$$
+
+$$
+Z = \text{LN}(Y_3)
+$$
+
+The corresponding implementation is,
+
+```cpp
+decoder.run(
+    p, dst, nullptr, d1, true, false
+);
+
+cross.run(
+    p, d1, &memory, d2, false, false
+);
+
+decFeed.run(
+    p, d2, d3, false
+);
+
+decNorm.run(
+    p, d3, finalState, false
+);
+```
+
+## Output Projection
+
+The decoder produces a 16-dimensional representation for each position. However, our vocabulary contains 27 possible output characters.
+
+We therefore introduce a final linear projection.
+
+$$
+W_{out} \in \mathbb{R}^{16 \times 27}
+$$
+
+$$
+\boxed{
+L = ZW_{out}
+}
+$$
+
+The resulting values are called logits.
+
+```cpp
+Linear<D,V> head;
+
+Rows<V> probs;
+```
+
+```cpp
+head.run(
+    p, finalState, probs, false
+);
+```
+
+The output matrix has the following dimensions.
+
+$$
+L \in \mathbb{R}^{16 \times 27}
+$$
+
+Applying softmax independently to each row produces a probability distribution over the vocabulary for each prediction.
+
+## Forward Propagation
+
+We can now combine the encoder, decoder, embeddings, and output projection into a complete forward pass.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Forward Propagation
+
+```cpp
+void forward(const char* text) {
+
+    src.clear();
+    dst.clear();
+    memory.clear();
+    finalState.clear();
+
+    for (int t = 0; t < N; t++) {
+
+        embed(
+            src,
+            t,
+            token(text[t]),
+            srcPos,
+            false
+        );
+
+        embed(
+            dst,
+            t,
+            t ? token(text[N + t - 1]) : Start,
+            dstPos,
+            false
+        );
+    }
+
+    encoder.run(
+        p, src, nullptr, e1, false, false
+    );
+
+    encFeed.run(p, e1, e2, false);
+
+    encNorm.run(p, e2, memory, false);
+
+    decoder.run(
+        p, dst, nullptr, d1, true, false
+    );
+
+    cross.run(
+        p, d1, &memory, d2, false, false
+    );
+
+    decFeed.run(p, d2, d3, false);
+
+    decNorm.run(
+        p, d3, finalState, false
+    );
+
+    head.run(
+        p, finalState, probs, false
+    );
+}
+```
+
+:::
+
+At this stage, the Transformer can produce predictions. However, its parameters are randomly initialized and it has yet to learn from the training dataset.
+
+## Cross-Entropy Loss
+
+How do we determine whether the predictions generated by our Transformer are accurate?
+
+We need a mathematical function that quantifies the discrepancy between the predicted probability distribution and the actual target.
+
+For this purpose, we use categorical cross-entropy loss.
+
+$$
+\boxed{
+\mathcal{L}
+=
+-\frac{1}{N}
+\sum_{t=1}^{N}
+\log P_\theta(y_t \mid y_{<t},X)
+}
+$$
+
+Where,
+
+- $N$ represents the number of target characters.
+- $y_t$ represents the actual target character.
+- $X$ represents the input sequence.
+- $\theta$ represents the trainable parameters.
+
+Consider the following hypothetical predictions for the correct character.
+
+::: {.transformer-table}
+
+| Probability of Correct Character | Cross-Entropy Loss |
+|:---------------------------------|-------------------:|
+| 0.01 | 4.6052 |
+| 0.10 | 2.3026 |
+| 0.50 | 0.6931 |
+| 0.90 | 0.1054 |
+| 0.99 | 0.0101 |
+
+: Relationship between predicted probability and cross-entropy loss, measured in nats. {#tbl-cross-entropy}
+
+:::
+
+As the probability assigned to the correct character increases, the loss decreases.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Cross-Entropy Loss
+
+```cpp
+Real loss(
+    const char* text,
+    bool gradients = false
+) {
+
+    forward(text);
+
+    Real sum = 0;
+
+    for (int t = 0; t < N; t++) {
+
+        int y = token(text[N + t]);
+
+        Real score = probs.x[t][y];
+
+        sum += softmax(probs.x[t], V)
+               - score;
+
+        for (int i = 0; i < V; i++) {
+
+            probs.dx[t][i] =
+                (probs.x[t][i] - (i == y)) / N;
+        }
+    }
+
+    if (gradients)
+        backward(text);
+
+    return sum / N;
+}
+```
+
+:::
+
+## Backpropagation
+
+Forward propagation allows us to make predictions. The loss function allows us to quantify prediction errors.
+
+How do we determine which of the 6,736 parameters should be modified and by how much?
+
+We use backpropagation to compute the partial derivative of the loss function with respect to each trainable parameter.
+
+$$
+\boxed{
+\nabla_\theta \mathcal{L}
+=
+\left[
+\frac{\partial \mathcal{L}}{\partial \theta_1},
+\ldots,
+\frac{\partial \mathcal{L}}{\partial \theta_{6736}}
+\right]
+}
+$$
+
+Backpropagation applies the chain rule of calculus in reverse order through the computational graph.
+
+### Backpropagation Through the Output Layer
+
+When softmax is combined with cross-entropy loss, the derivative with respect to an output logit simplifies to,
+
+$$
+\frac{\partial \mathcal{L}}
+{\partial L_{ti}}
+=
+\frac{p_{ti}-y_{ti}}{N}
+$$
+
+Where $y_{ti}$ is the one-hot encoded target.
+
+```cpp
+probs.dx[t][i] =
+    (probs.x[t][i] - (i == y)) / N;
+```
+
+### Backpropagation Through Matrix Multiplication
+
+Consider the linear transformation,
+
+$$
+Y = XW
+$$
+
+The corresponding gradients are,
+
+$$
+\boxed{
+\frac{\partial \mathcal{L}}{\partial W}
+=
+X^\top
+\frac{\partial \mathcal{L}}{\partial Y}
+}
+$$
+
+$$
+\boxed{
+\frac{\partial \mathcal{L}}{\partial X}
+=
+\frac{\partial \mathcal{L}}{\partial Y}
+W^\top
+}
+$$
+
+These operations were implemented earlier in our `Linear` structure.
+
+### Backpropagation Through Attention
+
+Backpropagation through attention is particularly interesting because the gradients must propagate through the query, key and value projections.
+
+Let,
+
+$$
+S = \frac{QK^\top}{\sqrt{d_k}}
+$$
+
+$$
+A = \text{softmax}(S)
+$$
+
+$$
+O = AV
+$$
+
+Given the upstream gradient $G_O$, we compute,
+
+$$
+G_V = A^\top G_O
+$$
+
+$$
+G_A = G_OV^\top
+$$
+
+The gradient through the row-wise softmax operation is,
+
+$$
+(G_S)_{ij}
+=
+A_{ij}
+\left(
+(G_A)_{ij}
+-
+\sum_k A_{ik}(G_A)_{ik}
+\right)
+$$
+
+Finally,
+
+$$
+\boxed{
+G_Q = \frac{G_SK}{\sqrt{d_k}}
+}
+$$
+
+$$
+\boxed{
+G_K = \frac{G_S^\top Q}{\sqrt{d_k}}
+}
+$$
+
+For masked positions, the corresponding score gradients are zero.
+
+### Implementing the Complete Backward Pass
+
+The backward pass executes the network operations in reverse order.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Backpropagation
+
+```cpp
+void backward(const char* text) {
+
+    memset(p.g, 0, sizeof(p.g));
+
+    head.run(
+        p, finalState, probs, true
+    );
+
+    decNorm.run(
+        p, d3, finalState, true
+    );
+
+    decFeed.run(
+        p, d2, d3, true
+    );
+
+    cross.run(
+        p, d1, &memory, d2, false, true
+    );
+
+    decoder.run(
+        p, dst, nullptr, d1, true, true
+    );
+
+    encNorm.run(
+        p, e2, memory, true
+    );
+
+    encFeed.run(
+        p, e1, e2, true
+    );
+
+    encoder.run(
+        p, src, nullptr, e1, false, true
+    );
+
+    for (int t = 0; t < N; t++) {
+
+        embed(
+            src,
+            t,
+            token(text[t]),
+            srcPos,
+            true
+        );
+
+        embed(
+            dst,
+            t,
+            t ? token(text[N + t - 1]) : Start,
+            dstPos,
+            true
+        );
+    }
+}
+```
+
+:::
+
+An important observation is that cross-attention allows gradients to propagate from the decoder back into the encoder, enabling both components to learn jointly.
+
+## Parameter Optimization Using Adam
+
+Having calculated the gradients, we need to update the model parameters.
+
+For this experiment, we use the Adam optimization algorithm introduced by Kingma and Ba [@kingma2015adam].
+
+Adam maintains two moving averages for each trainable parameter.
+
+The first moment estimate is,
+
+$$
+m_t =
+\beta_1m_{t-1}+(1-\beta_1)g_t
+$$
+
+The second moment estimate is,
+
+$$
+v_t =
+\beta_2v_{t-1}+(1-\beta_2)g_t^2
+$$
+
+The bias-corrected estimates are,
+
+$$
+\hat{m}_t =
+\frac{m_t}{1-\beta_1^t}
+$$
+
+$$
+\hat{v}_t =
+\frac{v_t}{1-\beta_2^t}
+$$
+
+The parameter update rule is,
+
+$$
+\boxed{
+\theta_t =
+\theta_{t-1}
+-
+\eta
+\frac{\hat{m}_t}
+{\sqrt{\hat{v}_t}+\epsilon}
+}
+$$
+
+We use the following optimizer configuration.
+
+::: {.transformer-table}
+
+| Hyperparameter | Value |
+|:---------------|------:|
+| Learning rate | 0.002 |
+| $\beta_1$ | 0.9 |
+| $\beta_2$ | 0.999 |
+| $\epsilon$ | $10^{-8}$ |
+| Gradient clipping threshold | 1.0 |
+
+: Adam optimizer configuration. {#tbl-adam}
+
+:::
+
+### Random Number Generation
+
+To make the experiment reproducible, we initialize our model using a deterministic pseudo-random number generator.
+
+```cpp
+struct Random {
+
+    uint32_t state;
+
+    uint32_t next() {
+
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+
+        return state;
+    }
+
+    Real unit() {
+
+        return (next() >> 8) *
+               Real(1.0 / 16777216);
+    }
+};
+```
+
+### Implementing the Optimizer
+
+We now extend our earlier `Params` structure to include parameter initialization, gradient clipping and Adam optimization.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Parameter Storage and Adam Optimizer
+
+```cpp
+struct Params {
+
+    Real w[Count];
+    Real g[Count];
+    Real m[Count];
+    Real v[Count];
+
+    int used;
+
+    Random rng;
+
+    Real b1, b2;
+
+    int alloc(
+        int size,
+        Real scale,
+        Real center = 0
+    ) {
+
+        int offset = used;
+
+        if (size > Count - used)
+            __builtin_trap();
+
+        for (int i = 0; i < size; i++) {
+
+            w[used++] =
+                center +
+                scale * (2 * rng.unit() - 1);
+        }
+
+        return offset;
+    }
+
+    void update(Real rate) {
+
+        Real norm2 = 0;
+
+        for (Real x : g)
+            norm2 += x * x;
+
+        Real clip =
+            norm2 > 1 ? 1 / sqrt(norm2) : 1;
+
+        b1 *= Real(0.9);
+        b2 *= Real(0.999);
+
+        for (int i = 0; i < Count; i++) {
+
+            Real z = g[i] * clip;
+
+            m[i] =
+                Real(0.9) * m[i]
+                + Real(0.1) * z;
+
+            v[i] =
+                Real(0.999) * v[i]
+                + Real(0.001) * z * z;
+
+            Real mHat = m[i] / (1 - b1);
+
+            Real vHat = v[i] / (1 - b2);
+
+            w[i] -= rate * mHat /
+                    (sqrt(vHat) + Real(1e-8));
+        }
+    }
+};
+```
+
+:::
+
+Unlike training on a desktop computer, the additional memory required by the optimizer becomes an important consideration when working with a microcontroller.
+
+In our implementation, the Adam moment estimates alone occupy 53,888 bytes.
+
+## Assembling the Complete Transformer
+
+We can now assemble the individual components into a single model structure.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Transformer Model Structure
+
+```cpp
+struct Model {
+
+    Params p;
+
+    int embedding;
+    int srcPos;
+    int dstPos;
+
+    Attention encoder;
+    Attention decoder;
+    Attention cross;
+
+    Feed encFeed;
+    Feed decFeed;
+
+    Norm encNorm;
+    Norm decNorm;
+
+    Linear<D,V> head;
+
+    State src;
+    State e1;
+    State e2;
+    State memory;
+
+    State dst;
+    State d1;
+    State d2;
+    State d3;
+
+    State finalState;
+
+    Rows<V> probs;
+
+    void init(uint32_t seed = 42) {
+
+        memset(&p, 0, sizeof(p));
+
+        p.rng.state = seed ? seed : 1;
+
+        p.b1 = p.b2 = 1;
+
+        embedding =
+            p.alloc((V + 1) * D, Real(0.3));
+
+        srcPos =
+            p.alloc(N * D, Real(0.08));
+
+        dstPos =
+            p.alloc(N * D, Real(0.08));
+
+        encoder.init(p);
+        encFeed.init(p);
+        encNorm.init(p);
+
+        decoder.init(p);
+        cross.init(p);
+
+        decFeed.init(p);
+        decNorm.init(p);
+
+        head.init(p);
+
+        if (p.used != Count)
+            __builtin_trap();
+    }
+
+    // Member functions implemented previously:
+    // embed()
+    // forward()
+    // backward()
+    // loss()
+};
+```
+
+:::
+
+The model is allocated statically to avoid placing a large object on the microcontroller's stack.
+
+```cpp
+static Model model;
+```
+
+Its memory footprint can be obtained using the C++ `sizeof` operator.
+
+```cpp
+Serial.println(sizeof(model));
+```
+
+## Numerical Gradient Verification
+
+Implementing backpropagation manually introduces the possibility of mathematical and programming errors.
+
+How do we determine whether the gradients calculated by our implementation are correct?
+
+We can independently approximate each gradient using the central finite difference method.
+
+$$
+\boxed{
+\frac{\partial \mathcal{L}}
+{\partial \theta_i}
+\approx
+\frac{
+\mathcal{L}(\theta_i+\epsilon)
+-
+\mathcal{L}(\theta_i-\epsilon)
+}
+{2\epsilon}
+}
+$$
+
+We then compare the numerical gradient with the analytical gradient calculated through backpropagation.
+
+$$
+E_i =
+\left|
+g_i^{\text{analytical}}
+-
+g_i^{\text{numerical}}
+\right|
+$$
+
+For numerical verification, we use double-precision arithmetic on a desktop computer.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Gradient Verification
+
+```cpp
+void gradientCheck(
+    Model& model,
+    const char* text
+) {
+
+    const double epsilon = 1e-6;
+
+    double maxError = 0;
+
+    model.loss(text, true);
+
+    for (int i = 0; i < Count; i++) {
+
+        double original = model.p.w[i];
+
+        model.p.w[i] = original + epsilon;
+
+        double plus =
+            model.loss(text, false);
+
+        model.p.w[i] = original - epsilon;
+
+        double minus =
+            model.loss(text, false);
+
+        model.p.w[i] = original;
+
+        double numerical =
+            (plus - minus) / (2 * epsilon);
+
+        double analytical = model.p.g[i];
+
+        double error =
+            fabs(numerical - analytical);
+
+        if (!isfinite(error)) {
+            printf("Nonfinite gradient\\n");
+            return;
+        }
+
+        if (error > maxError)
+            maxError = error;
+    }
+
+    printf(
+        "Maximum absolute error: %.12g\\n",
+        maxError
+    );
+}
+```
+
+:::
+
+For this verification, the numerical type must be changed from `float` to `double` throughout the model.
+
+Our preliminary desktop verification produced the following results.
+
+::: {.transformer-table}
+
+| Verification Metric | Result |
+|:--------------------|-------:|
+| Parameters verified | 6,736 |
+| Numerical precision | FP64 |
+| Perturbation | $10^{-6}$ |
+| Maximum absolute gradient error | $1.2 \times 10^{-9}$ |
+| Gradient checks exceeding $10^{-6}$ | 0 |
+| Causal mask verification | Passed |
+
+: Numerical verification of the reference C++ implementation on one training example. {#tbl-gradient-verification}
+
+:::
+
+The close agreement between the numerical and analytical gradients provides evidence that our backward propagation implementation is functioning correctly for the tested example.
+
+# Training a Transformer Model on a Teensy 4.1 Microcontroller
+
+Having implemented the Transformer architecture and verified its gradients, we can now proceed to training it on the microcontroller.
+
+## Hardware Specifications
+
+::: {.transformer-table}
+
+| Specification | Configuration |
+|:--------------|:--------------|
+| **Microcontroller Board** | Teensy 4.1 |
+| **Processor** | NXP i.MX RT1062 |
+| **CPU Architecture** | ARM Cortex-M7 |
+| **Clock Frequency** | 600 MHz |
+| **On-Chip RAM** | 1 MB |
+| **Flash Memory** | 8 MB |
+| **Programming Language** | C++ |
+| **Numerical Precision** | FP32 |
+| **External RAM** | None |
+| **External Machine Learning Frameworks** | None |
+
+: Hardware configuration for the experiment. {#tbl-teensy-hardware}
+
+:::
+
+## Storing the Dataset in Flash Memory
+
+Although the preprocessed dataset contains approximately 135,000 characters, allocating the entire dataset in RAM would reduce the memory available for training.
+
+We therefore store the training, validation and testing datasets in flash memory using the `PROGMEM` attribute.
+
+```cpp
+static const char training[] PROGMEM =
+    "down the rabbit hole alice was beginning ...";
+
+static const char validation[] PROGMEM =
+    "who stole the tarts ...";
+
+static const char testing[] PROGMEM =
+    "alice s evidence ...";
+```
+
+The strings above are abbreviated for illustration. The complete dataset is generated programmatically.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## Python Implementation: Preparing the Dataset
+
+```python
+import re
+from pathlib import Path
+
+book = Path("pg11.txt").read_text(
+    encoding="utf-8-sig"
+)
+
+body = book.split(
+    "*** END OF THE PROJECT GUTENBERG"
+)[0]
+
+chapters = re.split(
+    r"(?m)^CHAPTER [IVX]+\.[ \t]*$",
+    body
+)[1:]
+
+assert len(chapters) == 12
+
+splits = {
+    "training": chapters[:10],
+    "validation": chapters[10:11],
+    "testing": chapters[11:]
+}
+
+with open("corpus.h", "w") as output:
+
+    print("#pragma once", file=output)
+
+    for name, content in splits.items():
+
+        text = " ".join(content).lower()
+
+        text = re.sub(
+            r"[^a-z]+",
+            " ",
+            text
+        ).strip()
+
+        print(name, len(text))
+
+        print(
+            f"static const char {name}[] PROGMEM =",
+            file=output
+        )
+
+        for i in range(0, len(text), 96):
+
+            print(
+                '"' + text[i:i+96] + '"',
+                file=output
+            )
+
+        print(";", file=output)
+```
+
+:::
+
+Python is used exclusively for offline dataset preparation in this deployment. The forward pass, gradient computation and parameter optimization are performed on the microcontroller.
+
+## Training Configuration
+
+We initialize the model using a fixed random seed to facilitate reproducibility.
+
+::: {.transformer-table}
+
+| Training Configuration | Value |
+|:-----------------------|------:|
+| Model initialization seed | 42 |
+| Training sample seed | 2026 |
+| Training updates | 4,000 |
+| Batch size | 1 |
+| Input characters per example | 16 |
+| Target characters per example | 16 |
+| Learning rate | 0.002 |
+| Gradient clipping threshold | 1.0 |
+| Total target predictions | 64,000 |
+
+: Training configuration for the encoder-decoder Transformer. {#tbl-training-configuration}
+
+:::
+
+## Implementing a Single Training Step
+
+Each training iteration consists of the following operations.
+
+1. Randomly select a sequence of 32 characters.
+2. Supply the first 16 characters to the encoder.
+3. Prepare the shifted decoder input.
+4. Perform forward propagation.
+5. Calculate cross-entropy loss.
+6. Perform backpropagation.
+7. Clip the gradients.
+8. Update the model parameters using Adam.
+
+```cpp
+constexpr int TrainSize =
+    sizeof(training) - 1;
+
+constexpr int ValSize =
+    sizeof(validation) - 1;
+
+constexpr int TestSize =
+    sizeof(testing) - 1;
+```
+
+```cpp
+inline Real step(
+    Model& net,
+    Random& rng
+) {
+
+    int offset =
+        rng.next() % (TrainSize - 2 * N + 1);
+
+    Real loss =
+        net.loss(training + offset, true);
+
+    net.p.update(Real(0.002));
+
+    return loss;
+}
+```
+
+The expression `training + offset` provides direct access to the selected training example without allocating a separate copy of the sequence.
+
+## Evaluating the Language Model
+
+We use bits per character (BPC) to evaluate the predictive performance of the character-level language model.
+
+$$
+\boxed{
+\text{BPC}
+=
+-\frac{1}{T}
+\sum_{t=1}^{T}
+\log_2 P_\theta(y_t \mid y_{<t},X)
+}
+$$
+
+Since our cross-entropy implementation uses natural logarithms, we convert the result into bits by dividing by $\ln(2)$.
+
+$$
+\text{BPC}
+=
+\frac{\mathcal{L}}{\ln(2)}
+$$
+
+Lower BPC values indicate better predictive performance.
+
+A model assigning equal probability to all 27 characters would obtain,
+
+$$
+\text{BPC}_{uniform}
+=
+\log_2(27)
+$$
+
+$$
+\boxed{
+\text{BPC}_{uniform}
+\approx 4.755
+}
+$$
+
+This provides a simple reference point for evaluating our model.
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: Bits per Character
+
+```cpp
+inline Real bpc(
+    Model& net,
+    const char* data,
+    int length
+) {
+
+    Real total = 0;
+
+    int count = 0;
+
+    for (
+        int i = 0;
+        i + 2 * N <= length;
+        i += N
+    ) {
+
+        total += net.loss(
+            data + i,
+            false
+        );
+
+        count++;
+    }
+
+    return total /
+        (count * Real(0.69314718056));
+}
+```
+
+:::
+
+During evaluation, the model parameters remain unchanged.
+
+## Measuring Training Time
+
+The Teensy provides a microsecond timer through the `micros()` function.
+
+We measure the duration of training in blocks of 100 updates.
+
+```cpp
+uint32_t start = micros();
+
+// Execute training operations.
+
+uint32_t duration = micros() - start;
+```
+
+The total training duration in seconds is,
+
+$$
+T_{\text{seconds}}
+=
+\frac{T_{\text{microseconds}}}{10^6}
+$$
+
+The training throughput is,
+
+$$
+\boxed{
+\text{Throughput}
+=
+\frac{\text{Total target characters}}
+{\text{Training time in seconds}}
+}
+$$
+
+## Complete Arduino Training Sketch
+
+The complete implementation is organized into four files,  which can be accessed individually or downloaded together 
+from the GitHub repository.
+
+::: {.transformer-table}
+
+| Filename | Purpose |
+|:---------|:--------|
+| [`TeensyTransformer.ino`](https://github.com/ludwigwittgenstein2/teensy-transformer/blob/HEAD/TeensyTransformer.ino) | Initializes and executes the training experiment. |
+| [`model.h`](https://github.com/ludwigwittgenstein2/teensy-transformer/blob/HEAD/model.h) | Implements the Transformer architecture, forward propagation, backpropagation, and Adam optimizer. |
+| [`data.h`](https://github.com/ludwigwittgenstein2/teensy-transformer/blob/HEAD/data.h) | Implements training sample selection and model evaluation. |
+| [`corpus.h`](https://github.com/ludwigwittgenstein2/teensy-transformer/blob/HEAD/corpus.h) | Stores the preprocessed dataset in flash memory. |
+
+: Organization of the Transformer source code. {#tbl-source-files}
+
+:::
+
+::: {.callout-note collapse="true" appearance="simple"}
+
+## C++ Implementation: TeensyTransformer.ino
+
+```cpp
+#include <Arduino.h>
+#include "data.h"
+
+static tiny::Model model;
+
+constexpr int Updates = 4000;
+constexpr int Block = 100;
+
+static_assert(
+    Updates % Block == 0,
+    "Use complete blocks"
+);
+
+void setup() {
+
+    Serial.begin(115200);
+
+    while (!Serial && millis() < 8000)
+        delay(10);
+
+    Serial.println(
+        "Ready. Send t to train from seed 42."
+    );
+}
+
+void loop() {
+
+    if (Serial.read() != 't') {
+
+        delay(5);
+
+        return;
+    }
+
+    model.init(42);
+
+    tiny::Random sampler{2026};
+
+    Serial.printf(
+        "parameters=%d model_bytes=%u\n",
+        tiny::Count,
+        (unsigned)sizeof(model)
+    );
+
+    Serial.printf(
+        "initial_val_bpc=%.5f\n",
+        tiny::bpc(
+            model,
+            validation,
+            tiny::ValSize
+        )
+    );
+
+    Serial.println("TRAIN_START");
+
+    Serial.flush();
+
+    uint64_t elapsed = 0;
+
+    float total = 0;
+
+    for (
+        int i = 0;
+        i < Updates;
+        i += Block
+    ) {
+
+        uint32_t start = micros();
+
+        for (int j = 0; j < Block; j++) {
+
+            total += tiny::step(
+                model,
+                sampler
+            );
+        }
+
+        elapsed += uint32_t(
+            micros() - start
+        );
+
+        if (!isfinite(total)) {
+
+            Serial.println(
+                "TRAIN_ABORT nonfinite loss"
+            );
+
+            return;
+        }
+    }
+
+    Serial.println("TRAIN_END");
+
+    float seconds =
+        elapsed * 1e-6f;
+
+    Serial.printf(
+        "updates=%d targets=%d "
+        "train_seconds=%.4f "
+        "targets_per_s=%.2f "
+        "mean_train_nats=%.5f\n",
+        Updates,
+        Updates * tiny::N,
+        seconds,
+        Updates * tiny::N / seconds,
+        total / Updates
+    );
+
+    Serial.printf(
+        "final_val_bpc=%.5f\n",
+        tiny::bpc(
+            model,
+            validation,
+            tiny::ValSize
+        )
+    );
+
+    Serial.printf(
+        "test_bpc=%.5f\n",
+        tiny::bpc(
+            model,
+            testing,
+            tiny::TestSize
+        )
+    );
+
+    Serial.println(
+        "Done. Send t to repeat."
+    );
+}
+```
+
+:::
+
+## Compiling and Executing the Transformer
+
+We configure the Arduino IDE using the following settings.
+
+::: {.transformer-table}
+
+| Setting | Configuration |
+|:--------|:--------------|
+| Board | Teensy 4.1 |
+| CPU Speed | 600 MHz |
+| USB Type | Serial |
+| Serial Monitor | 115200 |
+| External Memory | None |
+
+: Arduino IDE configuration. {#tbl-arduino-configuration}
+
+:::
+
+After compiling and uploading the program, we open the Serial Monitor and transmit the lowercase character `t` to initiate training.
+
+The program reports the following measurements.
+
+- Number of trainable parameters
+- Model memory footprint
+- Initial validation BPC
+- Total training duration
+- Training throughput
+- Mean training cross-entropy
+- Final validation BPC
+- Test BPC
+
+We separate model initialization and evaluation from the timed training interval to measure the computational cost of the training operations.
+
+The `TRAIN_START` and `TRAIN_END` markers also provide reference points for our subsequent energy consumption measurements.
+
+# Executing a Transformer model on a Teensy 4.1 Microcontroller
+
+![Executing a Teensy 4.1 Microcontroller](../../images/teensy/teensy41.png)
+
+Having implemented the mathematical operations, forward propagation,
+backpropagation, and parameter optimization in C++, we now investigate
+whether a Transformer can learn statistical patterns in human language
+entirely on a microcontroller.
+
+The Teensy 4.1 contains an ARM Cortex-M7 processor operating at
+600 MHz with just 1 MiB of SRAM.
+
+Unlike conventional language model training, which typically relies
+on GPUs and machine learning frameworks such as PyTorch, our
+implementation performs all training computations directly on the
+microcontroller without external machine learning libraries.
+
+## Experimental Setup
+
+The C++ implementation was compiled and uploaded to the Teensy 4.1
+using the Arduino IDE. The USB serial interface was used to initiate
+training and collect experimental results.
+
+![C++ implementation of the Transformer training procedure in the Arduino IDE.](../../images/teensy/arduinoIDETransformer1.png){#fig-arduino-implementation width="100%"}
+
+The host computer was used only for programming, communication,
+and recording experimental results. All Transformer training
+computations were performed on the microcontroller.
+
+::: {.transformer-table}
+
+| Component | Specification |
+|:---|:---|
+| Microcontroller | Teensy 4.1 |
+| Processor | ARM Cortex-M7 |
+| Clock frequency | 600 MHz |
+| SRAM | 1 MiB |
+| Programming language | C++ |
+| Model architecture | Encoder-decoder Transformer |
+| Dataset | Alice's Adventures in Wonderland |
+| Tokenization | Character-level |
+| Trainable parameters | 6,736 |
+| Model object size | 186,584 bytes |
+| Optimizer | Adam |
+| Numerical precision | FP32 |
+| Initialization seed | 42 |
+| Training sampler seed | 2026 |
+| External ML frameworks | None |
+
+: Experimental configuration for Transformer training on the Teensy 4.1. {#tbl-teensy-experiment}
+
+:::
+
+## First Successful Training Experiment
+
+We initially performed 100 training updates to investigate whether
+the Transformer could successfully learn on the Teensy 4.1.
+
+![First successful Transformer training experiment on the Teensy 4.1, showing the experimental results in the Arduino Serial Monitor.](../../images/teensy/arduinoIDETransformerfinishing.png){#fig-first-training width="100%"}
+
+::: {.transformer-table}
+
+| Metric | Result |
+|:---|---:|
+| Trainable parameters | 6,736 |
+| Model object size | 186,584 bytes |
+| Training updates | 100 |
+| Target characters processed | 1,600 |
+| Training computation time | 0.6334 s |
+| Training throughput | 2,526.16 characters/s |
+| Initial validation BPC | 5.52865 |
+| Final validation BPC | 3.95719 |
+| Test BPC | 3.97909 |
+| Validation BPC reduction | 28.42% |
+
+: Results of the initial Transformer training experiment. {#tbl-first-training}
+
+:::
+
+After just 0.6334 seconds of training computation, validation
+BPC decreased from 5.52865 to 3.95719, providing initial evidence
+that the Transformer was learning statistical regularities
+in human language.
+
+## Extended Training and Learning Performance
+
+Having verified that the Transformer could learn, we extended
+training to investigate how its predictive performance improved
+with additional training updates.
+
+![Transformer training and text generation on the Teensy 4.1 after 50,000 training updates.](../../images/teensy/arduinoIDETransformer5000.png){#fig-extended-training width="100%"}
+
+::: {.transformer-table}
+
+| Training updates | Computation time (s) | Validation BPC | Test BPC |
+|---:|---:|---:|---:|
+| 0 | 0 | 5.52865 | — |
+| 100 | 0.6334 | 3.95719 | 3.97909 |
+| 4,000 | 25.3471 | 3.18560 | 3.20015 |
+| 50,000 | 316.828 | 2.73727 | 2.76060 |
+| 250,000 | 1,584.027 | 2.57089 | 2.60354 |
+
+: Learning performance of the 6,736-parameter Transformer across training experiments. The final row reports the validation and test BPC of the restored best checkpoint at 220,000 updates. {#tbl-teensy-training-results}
+
+:::
+
+After completing 250,000 training updates, the best validation
+BPC decreased from 5.52865 to 2.57089, representing a reduction
+of approximately 53.5%.
+
+The restored model achieved a test BPC of 2.60354 on previously
+unseen text, indicating that the learned statistical regularities
+generalized beyond the training dataset.
+
+## Does Increasing Model Capacity Improve Learning?
+
+We subsequently trained a larger Transformer to investigate whether increasing model capacity could improve language
+modeling performance.
+
+::: {.transformer-table}
+
+| Configuration | Smaller Transformer | Larger Transformer |
+|:---|---:|---:|
+| Sequence length | 16 | 16 |
+| Embedding dimension | 16 | 24 |
+| Attention heads | 2 | 3 |
+| Dimension per head | 8 | 8 |
+| Feed-forward dimension | 32 | 48 |
+| Trainable parameters | 6,736 | 13,944 |
+| Model object size | 186,584 bytes | 339,288 bytes |
+
+: Comparison of the smaller and larger Transformer configurations. {#tbl-transformer-config-comparison}
+
+:::
+
+::: {.transformer-table}
+
+| Training updates | Computation time (s) | Validation BPC |
+|---:|---:|---:|
+| 0 | 0 | 5.67110 |
+| 10,000 | 125.316 | 2.95698 |
+| 50,000 | 626.458 | 2.65969 |
+| 60,000 | 751.678 | 2.61911 |
+| 100,000 | 1,252.178 | 2.55146 |
+
+: Learning performance of the larger Transformer architecture. {#tbl-larger-transformer-results}
+:::
+
+![Comparison of validation BPC across training experiments using the smaller and larger Transformer architectures on the Teensy 4.1. Lower BPC indicates better predictive performance.](../../images/teensy/learningperformanceAcrossTransformers.png){#fig-transformer-learning-comparison width="100%"}
+
+The larger Transformer achieved a validation BPC of 2.55146 after 100,000 training updates, outperforming the best observed
+validation BPC of the smaller Transformer.
+
+However, increasing model capacity also increased the computational time required per training update.
+
+## Generating Text on a Microcontroller
+
+Can a Transformer trained entirely on a microcontroller
+generate human language?
+
+We provided the Transformer with the following prompt:
+
+> down the rabbit
+
+After 50,000 training updates, the smaller Transformer
+generated the following continuation:
+
+> whould of but cup she ceatpermon that i mhey thes hee duddn te lee loth at glouolice dorw sat s
+
+We subsequently experimented with different sampling
+temperatures using the larger Transformer. The following
+examples were obtained from the restored 9,000-update
+checkpoint during the energy profiling experiment.
+
+::: {.transformer-table}
+
+| Temperature | Generated continuation (excerpt) |
+|:---|:---|
+| 0.3 | at the the so thing the the to tat the the to ther |
+| 0.5 | at the the coon was the p to to said the ther ther |
+| 0.7 | at the the coon ware said to to reme the rest thet |
+| 1.0 | at the then to cwelfion hato toling aral mott thive |
+
+: Text generated by the larger Transformer at different sampling temperatures. {#tbl-teensy-generated-text}
+
+:::
+
+Although the generated text was not consistently grammatically
+or semantically coherent, the Transformer learned recognizable
+English words, character sequences, and word boundaries.
+
+More importantly, the substantial reduction in validation BPC
+and the comparable test BPC provide quantitative evidence
+that the Transformer learned statistical regularities that
+generalized to previously unseen text.
+
+## What Did We Learn?
+
+- A Transformer can be initialized, trained, and evaluated
+  entirely on a microcontroller with just 1 MiB of SRAM.
+
+- Forward propagation, backpropagation through attention,
+  and Adam optimization can be implemented in C++ without
+  external machine learning frameworks.
+
+- The 6,736-parameter Transformer achieved a reduction
+  of approximately 53.5% in validation BPC.
+
+- Increasing model capacity improved observed validation
+  performance but increased computation per training update.
+
+- Learning statistical regularities in human language does
+  not necessarily imply the ability to generate coherent
+  or meaningful sentences.
+
+Having demonstrated that a Transformer can learn statistical
+patterns in human language entirely on a microcontroller,
+we now investigate another question: how much electrical
+energy does it take to train a Transformer, and how much
+does that energy cost?
+
+
+
+# Measuring the Energy Cost of Transformer Training
+
+![Measuring the Energy using FNB58, a USB Charge Tester](../../images/teensy/chargertester.png){ width=400px }
+
+Having successfully trained a Transformer on the Teensy 4.1, we now investigate how much electrical energy is required to train the model on a microcontroller.
+
+## Experimental Setup
+
+To measure electrical energy consumption, we used an FNIRSI FNB58 USB power meter connected between a BENFEI USB hub and the Teensy 4.1. The power meter measures USB bus voltage, current, instantaneous power, accumulated charge, and accumulated electrical energy.
+
+The Teensy 4.1 was powered entirely through the USB connection, allowing us to measure the gross electrical energy supplied to the microcontroller board during the experiment.
+
+The experimental configuration was as follows:
+
+| Component | Specification |
+|---|---|
+| Microcontroller | Teensy 4.1 |
+| Processor | ARM Cortex-M7 |
+| Clock frequency | 600 MHz |
+| SRAM | 1 MiB |
+| Model architecture | Larger encoder-decoder Transformer |
+| Trainable parameters | 13,944 |
+| Programming language | C++ |
+| Compiler optimization | `-O2` |
+| Power measurement instrument | FNIRSI FNB58 |
+| Power supply | USB, approximately 5.16 V |
+| Training updates | 10,000 |
+| Validation interval | 1,000 updates |
+| Initialization seed | 42 |
+| Training sampler seed | 2026 |
+
+## Measurement Methodology
+
+We first measured the electrical power consumed by the Teensy while it was waiting for a training command through the serial interface. This provided a preliminary waiting-state power baseline against which the training experiment could be compared.
+
+![Measurement of waiting-state power consumption using the FNIRSI FNB58 USB power meter.](../../images/teensy/waiting.png){#fig-energy-idle width="65%"}
+
+Over a measurement period of 331 seconds, the accumulated electrical energy was 0.04989 Wh, corresponding to an average waiting-state power of:
+
+$$
+P_{\text{idle}} =
+\frac{0.04989 \times 3600}{331}
+= 0.5426 \text{ W}
+$$
+
+We then configured the Transformer to perform 10,000 training updates, with validation performed after every 1,000 updates.
+
+The following procedure was used to measure electrical energy consumption:
+
+1. Record the accumulated energy and elapsed time displayed by the FNB58 before initiating training.
+2. Send a training command (`t`) through the Arduino Serial Monitor.
+3. Initialize the Transformer parameters and perform training entirely on the Teensy 4.1.
+4. Evaluate the model on the validation dataset after every 1,000 training updates.
+5. Restore the model parameters corresponding to the lowest validation BPC.
+6. Evaluate the restored model on the test dataset and generate text at four sampling temperatures.
+7. Record the final accumulated energy and elapsed time displayed by the FNB58 immediately after the experiment.
+
+The power meter remained connected throughout the experiment and its accumulated energy counter was not reset.
+
+::: {#fig-energy-measurement layout-ncol=2}
+
+![Before training: accumulated energy of 0.19569 Wh.](../../images/teensy/startenergy.png)
+
+![After training: accumulated energy of 0.21911 Wh.](../../images/teensy/endenergy.png)
+
+FNIRSI FNB58 energy measurements before and after the Transformer training experiment.
+:::
+
+## Mathematical Formulation
+
+Instantaneous electrical power is defined as the product of voltage and current:
+
+$$
+P(t) = V(t)I(t)
+$$
+
+where $V(t)$ denotes voltage in volts, $I(t)$ denotes current in amperes, and $P(t)$ denotes electrical power in watts.
+
+The electrical energy consumed over a time interval is:
+
+$$
+E = \int_{t_0}^{t_1} P(t)\,dt
+$$
+
+Equivalently,
+
+$$
+E = \int_{t_0}^{t_1} V(t)I(t)\,dt
+$$
+
+Since the FNB58 provides accumulated electrical energy in watt-hours, the energy consumed during the experiment can be calculated as:
+
+$$
+E_{\text{experiment}} =
+3600(E_{\text{end}} - E_{\text{start}})
+$$
+
+where $E_{\text{start}}$ and $E_{\text{end}}$ are the accumulated energy readings in watt-hours, and the resulting energy is expressed in joules.
+
+The average electrical power consumed during the experiment is:
+
+$$
+P_{\text{avg}} =
+\frac{E_{\text{experiment}}}{t_1-t_0}
+$$
+
+## Results
+
+The Transformer completed 10,000 training updates in 125.286 seconds of training computation. The complete measurement interval, including model initialization, validation, testing, text generation, and manual measurement overhead, was 158 seconds.
+
+| Measurement | Before training | After training |
+|---|---:|---:|
+| Meter elapsed time | 00:21:33 | 00:24:11 |
+| Voltage (V) | 5.16452 | 5.16413 |
+| Current (A) | 0.10669 | 0.10926 |
+| Instantaneous power (W) | 0.55100 | 0.56423 |
+| Accumulated charge (Ah) | 0.03788 | 0.04242 |
+| Accumulated energy (Wh) | 0.19569 | 0.21911 |
+
+The total electrical energy consumed during the experiment was:
+
+$$
+E_{\text{experiment}} =
+(0.21911-0.19569)\times3600
+$$
+
+$$
+E_{\text{experiment}} = 84.312 \text{ J}
+$$
+
+The average electrical power consumed was:
+
+$$
+P_{\text{avg}} =
+\frac{84.312}{158}
+= 0.53362 \text{ W}
+$$
+
+The gross electrical energy consumed per training update was:
+
+$$
+E_{\text{update}} =
+\frac{84.312}{10000}
+= 8.4312 \text{ mJ}
+$$
+
+Since each training update processed 16 target characters, the total number of target characters processed was:
+
+$$
+N_{\text{characters}} = 10000 \times 16 = 160000
+$$
+
+The gross electrical energy consumed per target character was therefore:
+
+$$
+E_{\text{character}} =
+\frac{84.312}{160000}
+= 0.52695 \text{ mJ}
+$$
+
+## Learning Performance
+
+During the experiment, validation BPC decreased from 5.67110 to a minimum of 2.94937 at 9,000 training updates. The best-performing model parameters were restored, achieving a test BPC of 2.95486 on previously unseen text.
+
+::: {.transformer-table}
+
+| Metric | Result |
+|:---|---:|
+| **TRAINING CONFIGURATION** | |
+| Total training updates | 10,000 |
+| Target characters processed | 160,000 |
+| **COMPUTATIONAL PERFORMANCE** | |
+| Training computation time | 125.286 s |
+| Complete measurement duration | 158 s |
+| Mean time per training update | 12.529 ms |
+| Training throughput | 1,277.08 characters/s |
+| **LEARNING PERFORMANCE** | |
+| Initial validation BPC | 5.67110 |
+| Best validation BPC | 2.94937 |
+| Best checkpoint | 9,000 updates |
+| Test BPC | 2.95486 |
+| Validation BPC reduction | 47.99% |
+| **ELECTRICAL ENERGY CONSUMPTION** | |
+| Gross electrical energy (J) | 84.312 J |
+| Gross electrical energy (Wh) | 0.02342 Wh |
+| Average electrical power | 0.53362 W |
+| Gross energy per update | 8.4312 mJ |
+| Gross energy per target character | 0.52695 mJ |
+
+: Computational performance, learning performance, and electrical energy consumption of Transformer training on the Teensy 4.1. {#tbl-energy-results tbl-colwidths="[65,35]"}
+
+:::
+
+```{python}
+#| label: fig-energy-learning-curve
+#| fig-cap: "Training and validation BPC during the 10,000-update energy profiling experiment."
+#| echo: false
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+updates = np.arange(0, 10001, 1000)
+
+train_bpc = [
+    np.nan, 3.58248, 3.34562, 3.22863,
+    3.12487, 3.12228, 3.05672, 3.04286,
+    2.97992, 2.94093, 2.91692
+]
+
+val_bpc = [
+    5.67110, 3.39964, 3.24822, 3.14619,
+    3.11987, 3.06412, 3.00068, 2.96272,
+    2.95742, 2.94937, 2.95698
+]
+
+fig, ax = plt.subplots(figsize=(9, 5))
+
+ax.plot(updates, train_bpc, marker="o",
+        label="Training BPC")
+
+ax.plot(updates, val_bpc, marker="s",
+        label="Validation BPC")
+
+ax.scatter(9000, 2.94937, s=80,
+           label="Best checkpoint", zorder=5)
+
+ax.set_xlabel("Training updates")
+ax.set_ylabel("Bits per character (BPC)")
+ax.set_title("Transformer Training on Teensy 4.1")
+ax.grid(alpha=0.2)
+ax.legend()
+
+plt.tight_layout()
+plt.show()
+```
+
+# How Much Did It Cost to Train the Transformer?
+
+Our Transformer completed 10,000 training updates on the
+Teensy 4.1, consuming 84.312 joules (0.02342 Wh) of
+electrical energy.
+
+Assuming an electricity price of $0.19 per kWh, the
+estimated electricity cost was:
+
+$$
+C = \frac{0.02342}{1000} \times 0.19
+= \$0.00000445
+$$
+
+In other words, training our Transformer cost less than
+one-thousandth of a cent in board-level electricity.
+
+What if we trained the same Transformer for millions
+or billions of updates?
+
+::: {.transformer-table}
+
+| Training updates | Energy (Wh) | Computation time | Cost (USD) |
+|:---|---:|---:|---:|
+| **10,000 (measured)** | **0.02342** | **2.09 min** | **$0.00000445** |
+| 100,000 | 0.2342 | 20.88 min | $0.0000445 |
+| 1 million | 2.342 | 3.48 hours | $0.000445 |
+| 10 million | 23.42 | 34.80 hours | $0.00445 |
+| 100 million | 234.2 | 14.50 days | $0.0445 |
+| 1 billion | 2,342 | 145 days | $0.445 |
+| 10 billion | 23,420 | 3.97 years | $4.45 |
+
+: Measured and projected electricity costs of Transformer training on the Teensy 4.1. {#tbl-energy-cost}
+
+:::
+
+Interestingly, performing one billion training updates
+would hypothetically cost just 45 cents in electricity,
+but require approximately 145 days of computation.
+The primary bottleneck, therefore, is computational
+speed rather than electricity cost.
+
+If training a Transformer is this inexpensive, why are
+technology companies spending billions of dollars on
+AI data centers and electrical infrastructure?
+
+Our Teensy 4.1 operated at approximately 0.534 W,
+whereas a single NVIDIA H100 SXM GPU has a rated
+power of up to 700 W. Modern AI data centers can
+operate thousands of such GPUs simultaneously.
+
+The following table illustrates the hypothetical
+electricity consumption and cost of operating different
+computing infrastructures continuously for 30 days.
+
+::: {.transformer-table}
+
+| Computing infrastructure | Power | Energy (kWh) | Electricity cost |
+|:---|---:|---:|---:|
+| Teensy 4.1 | 0.534 W | 0.384 | $0.07 |
+| 1 NVIDIA H100 GPU | 700 W | 504 | $95.76 |
+| 8 GPUs | 5.6 kW | 4,032 | $766 |
+| 1,000 GPUs | 700 kW | 504,000 | $95,760 |
+| 10,000 GPUs | 7 MW | 5,040,000 | $957,600 |
+| 100,000 GPUs | 70 MW | 50,400,000 | $9,576,000 |
+
+: Hypothetical electricity consumption and cost over 30 days at $0.19 per kWh. {#tbl-datacenter-energy}
+
+:::
+
+Consider two real-world examples of large language
+model training:
+
+- Meta's [Llama 3.1 405B](https://huggingface.co/meta-llama/Llama-3.1-405B),
+  with 405 billion parameters, required approximately
+  30.84 million NVIDIA H100 GPU-hours. Assuming
+  continuous operation at 700 W per GPU, this
+  corresponds to an estimated 21.59 GWh of electricity,
+  costing approximately $4.1 million at our assumed
+  electricity rate.
+
+- [DeepSeek-V3](https://arxiv.org/abs/2412.19437),
+  with 671 billion total parameters, required
+  2.788 million NVIDIA H800 GPU-hours. Its authors
+  estimated a training compute cost of $5.576 million,
+  assuming a GPU rental price of $2 per hour.
+
+The enormous differences in model size, training data,
+and computational requirements help explain why
+electricity generation, energy efficiency, cooling,
+and data center infrastructure have become increasingly
+important in artificial intelligence.
+
+These projections assume constant power consumption
+and electricity prices. They exclude cooling, networking,
+host computers, power conversion losses, and hardware
+acquisition. Furthermore, GPU rental costs are not
+equivalent to electricity costs, and our small Transformer
+is not comparable to frontier language models in capability.
+
+
+# Discussion and Limitations
+
+## Learning Performance
+
+The results demonstrate that a Transformer can be initialized,
+trained, evaluated, and used for text generation entirely on a
+resource-constrained microcontroller with just 1 MiB of SRAM,
+without relying on external machine learning frameworks.
+
+The 6,736-parameter Transformer achieved a reduction of approximately 53.5% in validation BPC, from 5.52865 to
+2.57089, with a test BPC of 2.60354. Increasing model capacity further improved validation BPC to 2.55146,
+although at the expense of additional computation per training update.
+
+Although neither model generated consistently coherent sentences, the substantial reduction in validation BPC
+and the comparable test BPC indicate that the models learned statistical regularities that generalized to
+unseen text from the same literary work.
+
+However, the experiments were limited to a single literary work, character-level tokenization, a small vocabulary,
+short context lengths, and relatively small Transformer architectures. Consequently, these results do not establish
+general-purpose language understanding or reasoning capabilities.
+
+## Energy Consumption and Economic Cost
+
+During the energy profiling experiment, the Transformer completed 10,000 training updates, processing 160,000
+target characters while consuming 84.312 joules of electrical energy at an average USB input power of
+approximately 0.534 W.
+
+At an assumed electricity price of $0.19 per kWh, the estimated board-level electricity cost was approximately
+$0.00000445.
+
+For this particular Transformer architecture and hardware configuration, computational throughput appears to be a
+more immediate constraint than electricity expenditure.
+
+However, the preliminary waiting-state power was approximately 0.543 W, while the average power measured during the complete
+training experiment was approximately 0.534 W. The small difference between these measurements does not establish
+that training consumes less power than waiting.
+
+The measured electrical energy represents gross board-level energy consumption, including the processor, memory,
+peripheral circuitry, voltage regulation, and experimental overhead. It does not represent the energy attributable
+exclusively to Transformer computations.
+
+Furthermore, the experiment used manually recorded measurement boundaries and a single explicitly bounded energy measurement.
+The hypothetical electricity cost projections assume constant energy consumption per training update and exclude host
+computer energy consumption, hardware acquisition, and upstream power conversion losses.
+
+The comparisons with large language models and AI data centers illustrate differences in computational scale and electricity
+requirements rather than relative model efficiency.
+
+## Future Experiments Suggestions
+
+While there are more experiments to be conducted, my time is limited and several directions remain open for further investigation, 
+
+- Determining the minimum Transformer architecture capable of generating coherent human language.
+
+- Comparing encoder-decoder and decoder-only Transformer architectures under identical memory and computational
+  constraints.
+
+- Investigating the effects of model capacity, context length, numerical precision, and optimization algorithms on learning, performance and energy consumption.
+
+- Comparing Transformer training across microcontrollers, CPUs, and GPUs using identical architectures and datasets.
+
+- Employing synchronized power logging, repeated trials, and controlled idle baselines to estimate incremental computational energy more reliably.
+
+- Investigating the relationship between electrical energy expenditure and improvements in language modeling performance.
+
+# Conclusion
+
+In this work, we implemented a Transformer from scratch in C++, including forward propagation, backpropagation
+through attention, and parameter optimization, and successfully trained it on a Teensy 4.1 microcontroller
+with just 1 MiB of SRAM.
+
+The experiments demonstrated that statistical patterns in human language can be learned on a microcontroller
+without GPUs or external machine learning frameworks.
+
+The energy profiling experiment further demonstrated that 10,000 Transformer training updates could be
+completed while consuming approximately 84.31 joules of gross board-level electrical energy, at an estimated
+electricity cost of less than one-thousandth of a cent.
+
+While these experiments do not demonstrate the capabilities of modern large language models, they provide a reproducible
+starting point for investigating the relationship between model architecture, memory, computation, learning performance,
+electrical energy, and economic cost.
+
+
+::: {.callout-note appearance="simple" icon=false}
+# Source Code and Reproducibility
+
+The complete C++ implementation, including the Transformer 
+architecture, forward propagation, backpropagation, Adam 
+optimization, and preprocessed dataset, is publicly available 
+on GitHub.
+
+- [View Source Code on GitHub](https://github.com/ludwigwittgenstein2/teensy-transformer)
+- [Download Complete Source Code (ZIP)](https://github.com/ludwigwittgenstein2/teensy-transformer/archive/HEAD.zip)
+
+Readers can reproduce the training experiment on a Teensy 4.1 
+without relying on external machine learning frameworks.
+:::
+
+# Related Posts {.unnumbered}
+
+Explore my related articles on machine learning, embedded systems, electronics, and computer architecture.
+
+- [**Can a Microcontroller Learn? Implementing and Training Neural Networks from Scratch on the Pimoroni Explorer RP2350**](https://rickrejeleene.me/Tamil/posts/2026-12-20-MicroControllerML/) 
+
+## Computer Architecture and Reverse Engineering {.unnumbered}
+
+- [**Casio Calculator: How It Works?**](https://rickrejeleene.me/Tamil/posts/2026-11-05-CasioCalculator/) Computing with limited hardware resources.
+
+- [**How Do Mobile Phones Work?**](https://rickrejeleene.me/Tamil/posts/2026-05-13NokiaPhone/) Processors, software, and communication systems.
+
+- [**How Does the Nokia 3210 4G Work?**](https://rickrejeleene.me/Tamil/posts/2026-05-20Nokia3210/) Mobile phone hardware architecture.
+
+- [**How Air Conditioners Work?**](https://rickrejeleene.me/Tamil/posts/2025-07-15-Airconditioners/) Refrigeration and thermodynamics.
+
+- [**Reverse-Engineering Window AC: A Teardown and Cost Analysis**](https://rickrejeleene.me/Tamil/posts/2025-08-21-Window_AC/) Components, control circuits, and manufacturing costs.
+
+## Machine Learning and Computational Research {.unnumbered}
+
+- [**YouTube Video Categorization Using Moviebarcode**](https://rickrejeleene.me/Tamil/posts/BarCode/) Video classification using visual features.
+
+- [**Kodai: A Software Architecture and Implementation for Segmentation**](https://rickrejeleene.me/Tamil/posts/Kodai_MS_Thesis/) Computational modeling of consumer behavior.
+
+## Microcontrollers and Embedded Systems {.unnumbered}
+
+- [**How to Build a Microcontroller Relay Control with Temperature Sensor?**](https://rickrejeleene.me/Tamil/posts/2026-02-19-TutorialBreadboard/) Temperature-based relay control using ESP32.
+
+- [**How to Build a Weather Station with Temperature Display?**](https://rickrejeleene.me/Tamil/posts/2026-03-07-TutorialLED/) Environmental sensors and OLED displays.
+
+- [**How to Store and Build Weather Data Logging Using ESP32?**](https://rickrejeleene.me/Tamil/posts/2026-03-14-BasicsLogging/) Environmental data collection and storage.
+
+## Electronics and Hands-On Projects {.unnumbered}
+
+- [**How to Build a Digital LED Clock?**](https://rickrejeleene.me/Tamil/posts/2026-10-18-LedClock/) Microcontrollers, oscillators, and displays.
+
+- [**How to Solder and Build a Simple Alarm Clock?**](https://rickrejeleene.me/Tamil/posts/2026-03-29-TutorialSoldering/) Soldering and circuit assembly.
+
+- [**How to Build a Handheld Game Console?**](https://rickrejeleene.me/Tamil/posts/2026-04-20-TutorialHandheldConsole/) Embedded game development.
+
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
