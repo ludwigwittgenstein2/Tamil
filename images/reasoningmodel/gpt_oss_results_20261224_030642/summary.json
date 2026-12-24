@@ -1,0 +1,18 @@
+{
+  "three_person": {
+    "total": 24,
+    "correct": 23,
+    "parseable": 23,
+    "unparseable": 1,
+    "reached_generation_limit": 1,
+    "errors": 0
+  },
+  "four_person": {
+    "total": 16,
+    "correct": 13,
+    "parseable": 13,
+    "unparseable": 3,
+    "reached_generation_limit": 3,
+    "errors": 0
+  }
+}
