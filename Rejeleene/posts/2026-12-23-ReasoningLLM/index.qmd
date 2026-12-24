@@ -1,0 +1,543 @@
+---
+title: "Can a Language Model Teach Itself to Reason?"
+subtitle: "Comparing Feedback Methods for Fine-Tuning Small Language Models—and an Attempt to Measure Their Energy Use"
+author: "Rick Rejeleene"
+date: "2026-12-24"
+date-format: "MMMM D, YYYY"
+description: >
+  Can small language models improve at logic puzzles by learning from their own answers? We explore supervised fine-tuning, LoRA, DPO, and a GRPO-style method, while investigating the energy cost of training.
+
+categories:
+  - Machine Learning
+  - Neural Networks
+  - Embedded Systems
+  - Electronics
+  - Electrical Engineering
+  - Tutorial
+  - Engineering
+  - Energy Efficiency
+  - Large Language Models
+  - Transformers
+  - Deep Learning
+  - Reasoning
+  - Philosophy
+  - Reinforcement Learning
+
+lang: en
+bibliography: references.bib
+csl: ieee.csl
+format:
+  html:
+    css: article.css
+    page-layout: article
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    toc-expand: 1
+    toc-location: left
+    number-sections: true
+    number-depth: 2
+    smooth-scroll: true
+    link-external-newwindow: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-copy: true
+    code-overflow: scroll
+    code-fold: false
+    html-math-method: mathjax
+---
+
+# Introduction
+
+In an earlier article, [Can a Microcontroller Learn?](../2026-12-20-MicroControllerML/) we explored whether neural networks could be trained on a microcontroller, the Pimoroni Explorer RP2350. We found that they could.
+
+Next, In [Training a Transformer from Scratch on a Microcontroller](../2026-12-20-Teensy/), We trained a small Transformer in C++ on a Teensy 4.1 and measured its power consumption. In our energy test, 10,000 training updates cost less than one-thousandth of a cent in electricity. The model learned some patterns in *Alice in Wonderland*, but its generated sentences were not consistently coherent or semantically correct.
+
+These experiments left us with another question: once a language model has learned from text, how can we improve its ability to solve problems?
+
+In this post, we explore whether a language model can improve at reasoning tasks by learning from feedback on its own answers, without being explicitly taught the correct reasoning process. We also attempted to measure the energy used by the experiments, although unreliable power readings prevented us from comparing energy costs.
+
+::: {style="background: #f0efe7; border: 1px solid #d3d0c7; border-radius: 14px; padding: 18px 22px; margin: 1.5em 0; color: #343a40;"}
+
+**Our Questions**
+
+1. Can a small language model get better at solving puzzles by learning from its own answers?
+
+2. Which type of feedback helps it improve the most?
+
+3. How much energy does that improvement require?
+
+:::
+
+
+![Shelly Plug US Gen4. ](../../images/reasoningmodel/shelly1.png)
+
+# Brief History of Large Language Model's Reasoning 
+
+::: {style="border: 1px solid #d1d1c7; border-radius: 16px; padding: 1.5rem; margin: 1.5rem 0; background: transparent;"}
+
+A language model (LM) is a probabilistic model that defines a probability distribution over sequences of linguistic units, such as characters, subwords, or words. It can be used to estimate the likelihood of a sequence or predict subsequent tokens given a preceding context.
+:::
+
+For a more detailed introduction, see [What Is a Language Model?](../2026-12-20-Teensy/#what-is-a-language-model) in my previous article.
+
+Transformer model, which is the architecture for majority of the Large Language models, displayed high performance on sequence-to-sequence tasks such as machine translation. On the WMT 2014 English-to-German translation benchmark, the Transformer achieved a BLEU score of 28.4, exceeding the previous best reported result by more than two BLEU points [@vaswani2017attention]. BLEU score measures aspects of overlap between machine-generated and reference translations.
+
+Since the performance of Transformer model was high, researchers applied the model to variety of tasks such as question answering, text classification, and natural language inference. Researchers applied the model to beyond text, the Vision Transformer (ViT) achieved strong results in image classification by processing images as sequences of patches [@dosovitskiy2020image], while TimeSformer adapted the architecture for video classification by processing patches from video frames [@bertasius2021spacetime].
+
+Generative Pre-trained Transformer (GPT) was introduced, referred to as GPT-1, Unlike the original Transformer,
+which used both an encoder and a decoder for translation, GPT-1 used a decoder-only architecture. It was first trained on unlabeled text to predict the next token, and then fine-tuned on labeled examples for specific language-understanding tasks [@radford2018gpt]. GPT-1 demonstrated that a Transformer language model pretrained on general text could be adapted to multiple language-understanding tasks.
+
+Researchers subsequently applied Transformer architectures to language modeling at increasing scales, noticing increased performance measures. GPT-2, whose largest version contained 1.5 billion parameters. Trained to predict text, GPT-2 could perform several language tasks without additional task-specific training. For example, it achieved an F1 score of 55 on the CoQA reading comprehension dataset in the paper's zero-shot evaluation [@radford2019language]. Subsequently, researchers introduced GPT-3, an autoregressive language model with 175 billion parameters. GPT-3 could perform a range of tasks by receiving instructions and a few examples in its prompt, without updating its parameters for each task. The authors evaluated the model on language tasks as well as tasks involving arithmetic and other forms of problem solving [@brown2020language].
+
+When language models produced an answer, researchers wondered, could it also produce intermediate steps, because some tasks, such as multi-digit arithmetic and program execution, require a sequence of operations
+
+In 2021, Nye et al. showed that *scratchpads* intermediate computation steps written before an answer, which improved performance on tasks such as arithmetic and program execution [@nye2021scratchpads]. In 2022, Wei et al. introduced *chain-of-thought prompting*, providing examples of step-by-step solutions. Using this approach, PaLM achieved approximately 58% accuracy on GSM8K, a grade-school math benchmark [@wei2022chain].  Kojima et al. later showed that asking `text-davinci-002` to reason step by step, without worked examples, increased its GSM8K accuracy from 10.4% to 40.7%[@kojima2022zeroshot]. Researchers also explored improving reasoning through training. Zelikman et al.'s Self-Taught Reasoner (STaR) generates answers and rationales, selects examples using answer correctness, and fine-tunes the model on them [@zelikman2022star].
+
+In 2023, Bubeck, Horvitz, and colleagues at Microsoft Research investigated an early version of GPT-4 in *Sparks of Artificial General Intelligence*. They reported that the model could complete a variety of tasks involving mathematics, coding, medicine, law, and psychology. The authors argued that these capabilities showed early signs of general intelligence, while also documenting the model's limitations [@bubeck2023sparks]
+
+**What Do We Mean by Reasoning?**
+
+In everyday usage, *reasoning* involves using information and existing knowledge to draw conclusions, make decisions, or build an argument.
+
+In the context of language models, Sebastian Raschka describes reasoning from a practical perspective: a model can generate intermediate steps while working toward an answer [@raschkaReasoningBook].\ 
+These steps may help with tasks such as mathematics, coding, and logic puzzles.\
+
+However, generating steps does not guarantee that they are correct. A model can produce a plausible explanation and still make an error or arrive at a correct answer through an invalid explanation. In this article, we therefore evaluate reasoning through the model's performance on puzzles, while also examining its generated solutions.
+
+# How Does Reasoning in Large Language Models work? 
+
+Having understood reasoning, broadly we can group LLM's way to execute reasoning by two categories, 
+
+1. During Inference time method
+2. While Training time methods 
+
+While this list is not exhaustive; During inference time method, we change the way how the model selects or generates the answer, the weights stay fixed. What's important to realize is at the end, the LLM still processes next step token prediction. 
+For training time methods, we change how the model's weights using examples, feedback. Both methods can be combined as well as including additional external tools such as a calculator or code interpreter, to obtain information that informs their next steps.
+
+Examples of Inference time method, includes, chain-of-thought prompting, generating multiple solutions, and using a
+verifier to select an answer. Examples of Training time method, includes, supervised fine-tuning, preference optimization, and reinforcement learning with verifiable rewards.
+
+# State of the Art Reasoning Models
+
+We'd briefly look at the important reasoning models. For more detailed understanding of how they work, We'd have to cover them in another post. For now, our explanations would be concise. 
+
+The state of the art models are built on several lines of research, generating intermediate steps, exploring multiple solutions, checking answers, and training models using feedback.
+
+::: {.hardware-table .reasoning-papers-table}
+
+| Work | Approach | Contribution |
+|---|---|---|
+| **Chain-of-Thought Prompting** (Wei et al., 2022) | Intermediate steps | Showed that examples containing step-by-step solutions could improve performance on arithmetic, commonsense, and symbolic reasoning tasks [@wei2022chain]. |
+| **Self-Consistency** (Wang et al., 2022) | Multiple solutions | Generated several reasoning paths and selected the most frequent final answer, rather than relying on a single path [@wang2022selfconsistency]. |
+| **STaR** (Zelikman et al., 2022) | Learning from generated solutions | Iteratively generated rationales, selected examples using answer correctness, and fine-tuned the model on them [@zelikman2022star]. |
+| **Let's Verify Step by Step** (Lightman et al., 2023) | Step-level feedback | Compared feedback on intermediate steps with feedback on final answers when training verifiers. In the authors' mathematics experiments, step-level supervision was more effective [@lightman2023verify]. |
+| **Direct Preference Optimization** (Rafailov et al., 2023) | Preference-based training | Introduced a method for training on preferred and rejected responses without a separate reward-model training stage and reinforcement-learning loop [@rafailov2023dpo]. |
+| **GRPO / DeepSeekMath** (Shao et al., 2024) | Group-based reinforcement learning | Introduced Group Relative Policy Optimization (GRPO), which generates several answers to a problem and uses their relative rewards to guide model updates [@shao2024deepseekmath]. |
+| **DeepSeek-R1** (DeepSeek-AI, 2025) | Reinforcement learning and distillation | Applied GRPO in reasoning-model training and released smaller models distilled from a stronger reasoning model [@deepseek2025r1]. |
+
+:::
+
+**OpenAI o1 (2024)** was an important step toward models trained specifically for complex reasoning using reinforcement learning. OpenAI reported that o1's performance improved with additional reinforcement-learning training and, in its evaluations, more computation at inference time. This showed how giving a model more opportunities to
+work through a problem could improve performance on some difficult tasks[@openai2024o1].
+
+**DeepSeek-R1 (2025)** provided a more detailed public account of reasoning-model training. The researchers used GRPO and rewards for tasks with checkable answers, such as mathematics and coding. They also released smaller models distilled from a stronger reasoning model, making it possible to study reasoning-oriented models at different sizes [@deepseek2025r1].
+
+**OpenAI GPT-6.3 Astra (2026)** extends inference-time computation through a *persistent mode*, which gives the system more time to work on a difficult task and use information from earlier attempts. OpenAI reports that, on its internal set of difficult mathematical research problems, Astra scored 78.5% in persistent mode, compared with 67.3% at its
+maximum standard reasoning effort. These are OpenAI-reported results under its evaluation conditions [@openai2026astra].
+
+**Anthropic Claude Opus 5.6 and Sonnet 5.6 (2026)** are hybrid reasoning models intended for tasks such as coding, analysis, and knowledge work. Anthropic reports improvements in Opus 5.6's ability to check its work and interpret visual and spatial information, including charts, documents, and 3D designs [@anthropic2026claude].
+
+**Google Gemini 4 Argon (2026)** is a multimodal reasoning model based on a *sparse mixture-of-experts* Transformer. This architecture routes inputs through selected parts of the model rather than activating every expert for each token. Argon can process text, images, and audio [@google2026argon].
+
+**Mixture of Experts** Originally introduced before the Transformers in 1991, where researchers described a system, in which gating network guides inputs to multiple expert networks, allowing the experts to learn different part of a task[@jacobs1991adaptive]. It's important to understand, Mixture of Experts is an **architectural approach**, not a reasoning algorithm. It's applied in DeepSeek's R1, where MoE architecture with approx 671 billion total parameters, 37 billion activated per token, what the MOE does in R1 is control, which network components process a token. The benefit of this approach is more model capacity without using every parameter for every token. 
+
+These models illustrate several directions in reasoning research, learning from feedback, using more computation at inference time, training smaller models from stronger ones, and combining reasoning with tools and multimodal inputs.
+
+The complete training recipes for Astra, Claude 5.6, and Gemini 4 Argon are not in public domain. We therefore cannot assume that they use the same training algorithm as DeepSeek-R1, or attribute their improvements to any one method.
+
+For our experiment, the central distinction is the **source of feedback**, we compared supplied correct examples, selected
+self-generated solutions, preferences between solutions, and numerical rewards, such as 0 for wrong answer, 1 for correct answer. 
+
+# What Does It Mean for a Language Model to Learn to Reason?
+
+
+Consider a simple example:
+
+> A box contains three red balls and two blue balls. How many balls are in the box?
+
+A language model might generate:
+
+> There are three red balls and two blue balls. Therefore, there are five balls in total.
+
+The model produces this answer by predicting a sequence of tokens using the parameters it acquired during earlier training. If we ask it to "think step by step," it may generate a longer solution and arrive at a different answer. However, prompting alone does not change the model's parameters.
+
+**Learning requires a change to the model.** 
+
+In our experiments, we updated the model's parameters using feedback on answers it generates. 
+For example, the model might produce several answers to a puzzle, and a program could check which final answers are correct. 
+We could then use the selected answers as training examples.
+
+The process can be summarized as follows:
+
+1. Give the model a puzzle
+2. Ask it to generate one or more candidate solutions
+3. Use a source of feedback to evaluate those solutions
+4. Update the model using the feedback or the selected solutions
+5. Evaluate the updated model on puzzles it has not seen during training
+
+Different feedback methods can use the model's answers in different ways. 
+One method might train on solutions whose final answers are correct. Another might compare a preferred solution with a less-preferred one. A reward-based method might assign a numerical score to each answer and use that score during training.
+
+The model is therefore not learning entirely on its own, the puzzles, checking rules, and training procedure come from outside the model. What it generates for itself are the candidate solutions from which it may learn.
+
+But how can we tell whether it has improved?\
+We can compare its accuracy **before and after training** on a held-out set of puzzles.\ 
+If accuracy improves, we can say that the model became better at solving those puzzles under our evaluation conditions.\
+
+That result would not, by itself, prove that the model learned a general reasoning ability or that every intermediate step it generated was correct. We also inspected its solutions and test on puzzles that differ from those used in training. These checks can help us distinguish improvement on familiar patterns from performance that extends to new problems.
+
+
+# Hardware and Software Setup
+
+To investigate whether a small language model can improve through feedback on its own answers, we need a computer capable of running the model, generating solutions, and updating its parameters.
+
+Unlike our previous experiment on the Teensy 4.1, where we trained a Transformer from scratch on a microcontroller, this experiment begins with a pretrained language model. We then apply additional training and compare its performance before and after that training.
+
+## Hardware
+
+The experiments are conducted locally on an Apple MacBook Pro with the following specifications:
+
+::: {.hardware-table}
+
+| Component | Specification |
+|---|---|
+| Computer | Apple MacBook Pro |
+| Chip | Apple M3 Max |
+| CPU | 16 cores: 12 performance cores and 4 efficiency cores |
+| Unified memory | 64 GB |
+| Energy measurement | Shelly Plug US Gen4 |
+
+:::
+
+The M3 Max uses *unified memory*, which allows the CPU and GPU to access a shared pool of memory. This is useful when running and fine-tuning language models locally, although the amount of memory available to a model also depends on the operating system and other applications.
+
+## Software
+
+We used two pretrained language models, GPT-2 Small and Qwen3-4B, to generate puzzle solutions, perform additional training, and evaluate the results locally on Apple Silicon.
+
+::: {.hardware-table}
+
+| Component | Selection |
+|---|---|
+| Programming language | Python 3.12.7 |
+| Pretrained models | GPT-2 Small (`openai-community/gpt2`) and Qwen3-4B (`Qwen/Qwen3-4B`) |
+| Model sizes | Approximately 124 million and 4 billion parameters, respectively |
+| Training framework | PyTorch 2.7.1 |
+| Model and tokenizer library | Transformers 5.1.0 |
+| Parameter-efficient fine-tuning | LoRA using PEFT for Qwen3-4B |
+| Hardware acceleration | Apple Metal Performance Shaders (MPS) |
+| Model weights and tokenizers | Hugging Face |
+| Puzzle evaluation | Programmatically generated knights-and-knaves puzzles with an answer checker |
+| Evaluation metrics | Single-answer accuracy, multi-sample accuracy, and answer format compliance |
+
+:::
+
+The GPT-2 experiments updated model weights directly. For Qwen3-4B, we trained LoRA adapters, updating approximately 2.95 million parameters while keeping the base model weights fixed.
+
+## Energy Measurement
+
+To measure electricity consumption, we connected the MacBook's power adapter to a Shelly Plug US Gen4 and record its power use during the experiments. The plug measures power at the wall for the connected adapter. This measurement can include the laptop's overall activity and battery charging; it is not a direct measurement of the model or the GPU alone. We documented the battery and charging conditions, the duration of each run, and any other relevant activity. Where possible, we reported the energy used for each stage generating answers, training, and evaluation, as well as the total energy for each experimental condition.
+
+![Shelly Plug US Gen4. ](../../images/reasoningmodel/shelly2.png)
+
+## Reasoning Puzzles and Evaluation
+
+To evaluate the model, we need problems with answers that can be checked reliably. For this experiment, we used *Knights and Knaves* puzzles.
+
+In these puzzles, each character is either a **knight**, who always tells the truth, or a **knave**, who always lies. The task is to determine each character's identity from the statements they make.
+
+For example:
+
+> Alice says, “Bob is a knave.”\
+> Bob says, “Alice and I are different types.”\
+> Who is a knight, and who is a knave?
+
+To solve the puzzle, we can test the possible assignments against both statements. The consistent assignment is that **Alice is a knave and Bob is a knight**.
+
+We generated puzzles programmatically and use an answer checker to determine whether a proposed assignment satisfies the puzzle's statements. The checker provides feedback on the final answer; it does not necessarily verify every step in the model's explanation.
+
+### Training and Evaluation Sets
+
+We divided the puzzles into separate training, validation, and test sets:
+
+1. **Training set:** Puzzles used to generate solutions and provide feedback during training.
+2. **Validation set:** Puzzles used to compare settings and select checkpoints during development.
+3. **Test set:** Held-out puzzles used to evaluate the final model after the training procedure and settings have been selected.
+
+We also tested puzzles that differ from the training examples, such as puzzles with different numbers of characters or statement patterns. This helped us examine whether any improvement extends beyond the types of puzzles encountered during training.
+
+### Evaluation Metrics
+
+We compared the model before and after training using the following measures:
+
+::: {.hardware-table}
+
+| Metric | What it measures |
+|---|---|
+| Single-answer accuracy | The percentage of puzzles the model solves correctly with one generated answer |
+| Multi-sample accuracy | The percentage of puzzles for which at least one of several generated answers is correct |
+| Answer format compliance | The percentage of responses from which we can extract a valid assignment |
+| Performance on different puzzle types | Accuracy on held-out puzzles with structures or difficulty levels different from those used in training |
+
+:::
+
+For multi-sample accuracy, we reported how many answers are generated per puzzle and how they are sampled. Finding a correct answer among several attempts does not mean the model could identify that answer without the checker.
+
+We also inspected examples of generated solutions to look for invalid steps, inconsistent explanations, and cases where the final answer is correct despite faulty reasoning.
+
+## Training Conditions
+
+To examine how feedback affects learning, we started each training condition from the same pretrained **GPT-2 Small** model and evaluate the resulting models using the same held-out puzzles.
+
+The planned conditions are:
+
+::: {.hardware-table .training-conditions-table}
+
+| Condition | Feedback or training signal | Purpose |
+|---|---|---|
+| Base model | No additional training | Establish starting performance |
+| Supervised fine-tuning | Correct training examples | Measure how the model responds to explicit examples |
+| Correctness-filtered self-training | The model's own generated solutions, selected using an answer checker | Test whether the model can improve by training on its own answers that pass the checker |
+| Preference-based training | Pairs of preferred and less-preferred generated answers | Test whether comparative feedback can improve performance |
+| Reward-based training | A numerical reward based on a scoring rule | Test whether optimizing a reward can improve performance |
+
+:::
+
+The supervised condition provides a useful reference, but it differs from the self-training condition: it uses supplied examples rather than relying only on the model's own generated solutions. The feedback available to each condition is documented alongside the results.
+
+For a fair comparison, we used the same base model, training and evaluation splits, answer format, and evaluation procedure across conditions. We report the available details on generated solutions, training examples, and parameter updates. We attempted to compare energy use, but the readings were unreliable.
+
+The exact training settings, including learning rates, batch sizes, sampling settings, and stopping criteria, are recorded with the experiments.
+
+# Experiment 1: GPT-2
+
+We first investigated whether a small language model could improve at knight-and-knave puzzles through supervised examples and different forms of feedback. We used the smallest GPT-2 checkpoint, `openai-community/gpt2`, and ran the experiments on a MacBook Pro with an Apple M3 Max.
+
+A separate checker enumerated possible assignments and retained puzzles with exactly one consistent solution. Our evaluation measured whether the model produced a parseable answer and whether every person's assigned role was correct.
+
+## What We Tried
+
+We began with five-person puzzles and trained GPT-2 on 80 examples.
+The supervised model learned the requested answer format, but it
+repeated the same assignment across all 20 validation puzzles.
+
+We then explored three forms of feedback:
+
+- **Correctness-filtered self-training:** train on the model's own
+  answers that passed the checker.
+- **Preference training:** use DPO to favor correct answers over
+  incorrect answers.
+- **Reward-based training:** use a simplified GRPO-style procedure
+  that compares rewards within groups of generated answers.
+
+We also compared final-answer training with **scratchpad training** on a separate three-person dataset. The scratchpad examples contained checker-generated intermediate steps followed by the correct answer.
+
+## Five-Person Pilot Results
+
+| Condition | Parseable answers | Complete puzzles correct |
+|---|---:|---:|
+| Original GPT-2 | 0/20 | 0/20 |
+| Supervised fine-tuning | 20/20 | 0/20 |
+| Correctness-filtered self-training | 20/20 | 2/20 |
+| Matched supplied-answer control | 20/20 | 2/20 |
+| DPO pilot | 20/20 | 0/20 |
+| GRPO-style pilot | 20/20 | 0/20 |
+
+The self-training model produced the same answer for every validation puzzle. The matched control, trained on the same selected answers supplied directly, produced the same result. Consequently, the 2/20 score does not establish an advantage from using self-generated answers.
+
+DPO and GRPO-style training changed the model's answer patterns, but neither improved exact validation accuracy in these small pilots.
+
+## Did Worked Steps Help?
+
+For a further comparison, we trained models on **180 three-person puzzles**, using three random seeds. Each seed had two conditions: training on final answers and training on checker-generated scratchpads.
+
+| Seed | Final answer: validation | Scratchpad: validation | Final answer: both puzzles in a pair correct | Scratchpad: both puzzles in a pair correct |
+|---|---:|---:|---:|---:|
+| 11 | 6/40 | 4/40 | 0/30 | 2/30 |
+| 22 | 6/40 | 6/40 | 1/30 | 0/30 |
+| 33 | 7/40 | 7/40 | 0/30 | 0/30 |
+
+In each pair, one statement changed and the correct solution changed.
+Scratchpad training did not consistently improve validation accuracy
+or performance on these pairs. None of the three scratchpad models
+produced an exact match to the checker's complete trace on the 40
+validation puzzles; this strict measure does not rule out partially
+correct steps.
+
+The comparison is exploratory. We had already inspected these
+evaluation sets, and scratchpad training used more target tokens and
+a larger generation limit.
+
+## Data and Results
+
+The generated puzzles, saved predictions, and available run manifests are available in [the GPT-2 experiment archive](/Rejeleene/images/reasoningmodel/gpt2-reasoning-complete.zip)
+
+The archive contains:
+
+- `dataset_v1/`: five-person training, validation, and test puzzles.
+- `two_person_v1/`: the smaller two-person pilot.
+- `combined_three_person_v1/`: three-person puzzles and saved results.
+- `gpt2_combined_followup_v1/`: changed-statement pairs and results.
+- `gpt2_scratchpad_comparison_v1/`: scratchpad comparison summaries
+  and predictions.
+- `runs/`: available manifests and evaluation results from earlier
+  training runs.
+
+**Reproducibility note:** The experiments were run with Python 3.12.7, PyTorch 2.7.1, Transformers 5.1.0, and the MPS backend. Model weights are not included; the scripts download the original GPT-2 checkpoint and retrain the models.
+
+## Energy Measurement
+
+We recorded Shelly Plug US Gen4 readings during several runs. The counter and power readings froze for extended periods in the final comparison, so we could not reliably compare the energy consumption of the methods. We therefore report energy as **unavailable** for this comparison.
+
+## What Did We Learn?
+
+**GPT-2 learned the answer format, but did not reliably solve the puzzles.**
+
+On the five-person validation set, supervised fine-tuning increased parseable answers from **0/20 to 20/20**, but exact accuracy remained **0/20**. A parseable answer identifies every person as a knight or a knave; it is correct only when every role matches the checked solution.
+
+**Feedback changed the answers, but did not establish a reliable improvement.** DPO and GRPO-style training both scored **0/20** on the five-person validation set. Correctness-filtered self-training scored **2/20**, but produced the same fixed answer for every puzzle. A matched control trained on the same supplied answers also scored **2/20**.
+
+**Worked steps did not consistently help.** In the three-person comparison, scratchpad-trained models scored **4–7/40** across three seeds, compared with **6–7/40** for final-answer training. On 30 changed-statement pairs, one scratchpad model solved both puzzles in **2 pairs**; the other two solved both in none.
+
+**A simple baseline remained competitive.** In a separate three-person test, always predicting the most common training-set assignment solved **9/40** puzzles. Three supervised GPT-2 runs solved **9/40, 12/40, and 9/40**, respectively.
+
+These are exploratory findings from small datasets and training runs. They do not show that GPT-2 or these methods cannot improve under other conditions. It could be the case, GPT-2's performance might improve with larger training datasets or compute. 
+
+# Experiment 2: Qwen3-4B
+
+Our GPT-2 pilots did not demonstrate reliable improvement on the puzzles. We next tested a stronger model, Qwen3-4B, on the same
+kind of task.
+
+Qwen3-4B is a dense language model with approximately 4 billion parameters. It supports both thinking and non-thinking modes
+[@qwen2025qwen3].
+
+## Initial Diagnostic
+
+We first tested the original model on two previously inspected puzzles. With thinking enabled and a larger token budget, Qwen
+answered both puzzles correctly. With thinking disabled, it answered one of the two correctly.
+
+This was only a diagnostic. Two puzzles are not enough to establish whether thinking mode generally improves accuracy.
+
+## Supervised LoRA Training
+
+We trained a LoRA adapter on **80 three-person puzzles** for **three epochs**, using the checker's correct final assignments as
+training examples. LoRA updated approximately **2.95 million parameters**, or **0.0733%** of the model's parameters.
+
+After training, the adapter reproduced **68/80 training answers** using greedy decoding. A fixed-answer baseline based on the most common training assignment solved **10/80**. This showed that the adapter fit many training examples; it did not by itself establish performance on unseen puzzles.
+
+## Learning from Feedback
+
+We sampled four answers for each of the 80 training puzzles:
+
+- **320/320** answers were parseable.
+- **265/320** sampled answers were correct.
+- **71/80** puzzles had at least one correct sampled answer.
+- **12/80** groups contained both correct and incorrect answers.
+
+We used these samples to investigate three feedback conditions:
+
+1. **Correctness-filtered self-training:** train on correct generated
+   answers.
+2. **Preference-based training:** use DPO with 12 correct-versus-
+   incorrect answer pairs.
+3. **Group-relative reward training:** sample groups of answers and
+   update the model using their relative correctness rewards.
+
+We also trained a **matched supplied-answer control**. Its normalized training text was identical to the selected self-training answers. Therefore, this control tests the training pipeline; it does not establish an advantage from the origin of identical answer text.
+
+The group-relative pilot used one update per mixed-reward group and no KL penalty. It made **two updates across 20 groups** and should be understood as a simplified policy-gradient experiment, not a full reproduction of DeepSeek-R1's training procedure.
+
+## Did Worked Steps Help?
+
+We trained another LoRA adapter on the same 80 training puzzles, using checker-generated intermediate steps followed by the correct assignments. This allowed us to compare final-answer training with a worked-step condition.
+
+The conditions differed in their prompts, number of training tokens, and generation limits. The comparison therefore tests the two *complete setups*, rather than isolating intermediate steps alone.
+
+## Fresh-Puzzle Comparison
+
+We evaluated the checkpoints on:
+
+- **24 fresh three-person puzzles**, with statement truth tables that did not match the earlier three-person data under consistent renaming.
+- **16 fresh four-person puzzles**, used as a transfer test because the adapters were trained on three-person puzzles.
+
+The sets were deliberately balanced by answer assignment and are small. Their percentages describe these test sets; they should not be treated as performance estimates for every possible puzzle.
+
+::: {.hardware-table}
+
+| Condition | Three-person puzzles | Four-person puzzles |
+|---|---:|---:|
+| Fixed-answer baseline | 3/24 | 1/16 |
+| Supervised LoRA | **12/24** | **6/16** |
+| Correctness-filtered self-training | 12/24 | 5/16 |
+| Matched supplied-answer control | 12/24 | 5/16 |
+| DPO | 12/24 | 6/16 |
+| Group-relative reward pilot | 12/24 | 6/16 |
+| Scratchpad training | 8/24 | 3/16 |
+
+:::
+
+The supervised, self-training, DPO, and group-relative checkpoints produced parseable answers for every puzzle in these sets. The scratchpad checkpoint produced parseable answers for **9/16** four-person puzzles; **7/16** responses reached the generation limit.
+
+The original Qwen model was scored 0/40 by the script, but all 40 responses reached the generation limit and failed the answer-only parser. We therefore cannot use that result as a reliable estimate of the original model's puzzle-solving accuracy.
+
+## What Did We Learn?
+
+::: {style="border: 1px solid #d1d1c7; border-radius: 16px; padding: 1.5rem; margin: 1.5rem 0; background: transparent;"}
+
+After supervised fine-tuning, Qwen answered 68 of 80 training puzzles correctly. It also solved 12/24 fresh three-person puzzles and 6/16 four-person puzzles, exceeding the fixed-answer baseline on both sets.
+
+Self-training, DPO, and group-relative training did not improve the overall scores beyond supervised training. DPO used only 12 preference pairs, and group-relative training made only two updates.
+
+Scratchpad training scored lower on both fresh sets, although seven four-person responses reached the generation limit.
+
+These results are specific to our small datasets and training settings. The original Qwen baseline could not be reliably scored because its responses reached the generation limit. 
+
+These results, left me wondering, **"Why did the reasoning not improve?"**
+
+GPT-2 was a smaller model compared to Qwen3-4B. Qwen3-4B was trained on 36 trillion tokens from sources including web text, documents, and synthetic data. They say the training mixture included mathematics, coding, STEM, and reasoning material. In such a case, I wondered why it did not improve or even get 80/80 answers. 
+
+It could be again the case that We might need larger dataset, training on more computation for reasoning to improve. 
+But further experiments are needed to find out.
+
+:::
+
+## Code and Data
+
+The [combined Qwen experiment script](/Rejeleene/images/reasoningmodel/qwen_finish_experiments.py) generates the fresh puzzles, runs the scratchpad and group-relative pilots, and evaluates the saved checkpoints.
+
+The [Qwen experiment archive](/Rejeleene/images/reasoningmodel/qwen-experiment-artifacts.zip) contains the available scripts, datasets, predictions, and run summaries.
+
+
+## Energy Measurement
+
+We recorded Shelly Plug US Gen4 readings during several runs. The counter and power readings froze for extended periods in the final comparison, so we could not reliably compare the energy consumption of the methods. We therefore report energy as **unavailable** for this comparison.
+
+![Shelly Plug displaying readings, but has been unreliable, inconsistent.](../../images/reasoningmodel/shelly3.png)
+
+# Conclusion
+
+We asked whether a language model could improve at knight-and-knave puzzles by learning from its own answers, which feedback method helped most, and how much energy improvement required.
+
+For GPT-2, the feedback methods we tested did not produce reliable puzzle-solving improvement. 
+For Qwen3-4B, supervised fine-tuning solved 12/24 fresh three-person puzzles and 6/16 fresh four-person puzzles, exceeding the fixed-answer baseline of 3/24 and 1/16.
+
+The additional self-training, DPO, and group-relative pilots did not improve Qwen's overall scores beyond supervised training. We therefore could not identify a feedback method that helped most. 
+
+The original Qwen baseline also could not be scored reliably because its responses were incomplete, limiting our assessment of improvement over the starting model. We could not determine the energy required because the power readings were unreliable. These findings are limited to our small datasets and training settings; other methods or configurations may produce different results. Larger or more diverse datasets, additional training, and different training procedures might produce better results, but further experiments would be needed to determine whether they help.
+
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

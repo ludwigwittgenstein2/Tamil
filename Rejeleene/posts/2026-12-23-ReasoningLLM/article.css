@@ -1,0 +1,84 @@
+/* Hardware specifications table */
+.hardware-table {
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+
+.hardware-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #d1d1c7;
+  border-radius: 5px;
+  overflow: hidden;
+  color: #343a40;
+}
+
+.hardware-table thead th {
+  background-color: #626262;
+  color: #ffffff;
+  font-weight: 600;
+  text-align: left;
+  padding: 1rem;
+  border-bottom: 2px solid #474747;
+}
+
+.hardware-table tbody td {
+  padding: 1rem;
+  border-bottom: 1px solid #d1d1c7;
+  vertical-align: top;
+}
+
+.hardware-table tbody tr:nth-child(odd) td {
+  background-color: #e6e6dc;
+}
+
+.hardware-table tbody tr:nth-child(even) td {
+  background-color: #f5f4f0;
+}
+
+.hardware-table tbody td:first-child {
+  width: 42%;
+  font-weight: 600;
+}
+
+.hardware-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.training-conditions-table tbody td:first-child {
+  width: 24%;
+}
+
+/* Research papers: give the contribution column more room */
+.reasoning-papers-table table {
+  width: 100% !important;
+  table-layout: fixed !important;
+}
+
+/* Override Quarto's generated column widths */
+.reasoning-papers-table colgroup col:nth-child(1),
+.reasoning-papers-table th:nth-child(1),
+.reasoning-papers-table td:nth-child(1) {
+  width: 28% !important;
+}
+
+.reasoning-papers-table colgroup col:nth-child(2),
+.reasoning-papers-table th:nth-child(2),
+.reasoning-papers-table td:nth-child(2) {
+  width: 18% !important;
+}
+
+.reasoning-papers-table colgroup col:nth-child(3),
+.reasoning-papers-table th:nth-child(3),
+.reasoning-papers-table td:nth-child(3) {
+  width: 54% !important;
+}
+
+.reasoning-papers-table th,
+.reasoning-papers-table td {
+  padding: 0.8rem !important;
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
