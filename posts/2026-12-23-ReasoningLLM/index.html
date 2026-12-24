@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Rick Rejeleene">
+<meta name="dcterms.date" content="2026-12-24">
+<meta name="description" content="Can small language models improve at logic puzzles by learning from their own answers? We explore supervised fine-tuning, LoRA, DPO, and a GRPO-style method, while investigating the energy cost of training.">
+
+<title>Can a Language Model Teach Itself to Reason? – Notebook of Rick Rejeleene</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-61b41b868de64ccfd69720a78eef0da4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="article.css">
+<meta property="og:title" content="Can a Language Model Teach Itself to Reason? – Notebook of Rick Rejeleene">
+<meta property="og:description" content="Can small language models improve at logic puzzles by learning from their own answers? We explore supervised fine-tuning, LoRA, DPO, and a GRPO-style method, while investigating the energy cost of training.">
+<meta property="og:image" content="https://rickrejeleene.me/Tamil/images/reasoningmodel/shelly1.png">
+<meta property="og:site_name" content="Notebook of Rick Rejeleene">
+<meta property="og:image:height" content="682">
+<meta property="og:image:width" content="922">
+<meta name="twitter:title" content="Can a Language Model Teach Itself to Reason? – Notebook of Rick Rejeleene">
+<meta name="twitter:description" content="Can small language models improve at logic puzzles by learning from their own answers? We explore supervised fine-tuning, LoRA, DPO, and a GRPO-style method, while investigating the energy cost of training.">
+<meta name="twitter:image" content="https://rickrejeleene.me/Tamil/images/reasoningmodel/shelly1.png">
+<meta name="twitter:image-height" content="682">
+<meta name="twitter:image-width" content="922">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Notebook of Rick Rejeleene</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://rickrejeleene.me/"> <i class="bi bi-house-door-fill" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://facebook.com/whitekangaroo"> <i class="bi bi-facebook" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/rick1776/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="1">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#brief-history-of-large-language-models-reasoning" id="toc-brief-history-of-large-language-models-reasoning" class="nav-link" data-scroll-target="#brief-history-of-large-language-models-reasoning"><span class="header-section-number">2</span> Brief History of Large Language Model’s Reasoning</a></li>
+  <li><a href="#how-does-reasoning-in-large-language-models-work" id="toc-how-does-reasoning-in-large-language-models-work" class="nav-link" data-scroll-target="#how-does-reasoning-in-large-language-models-work"><span class="header-section-number">3</span> How Does Reasoning in Large Language Models work?</a></li>
+  <li><a href="#state-of-the-art-reasoning-models" id="toc-state-of-the-art-reasoning-models" class="nav-link" data-scroll-target="#state-of-the-art-reasoning-models"><span class="header-section-number">4</span> State of the Art Reasoning Models</a></li>
+  <li><a href="#what-does-it-mean-for-a-language-model-to-learn-to-reason" id="toc-what-does-it-mean-for-a-language-model-to-learn-to-reason" class="nav-link" data-scroll-target="#what-does-it-mean-for-a-language-model-to-learn-to-reason"><span class="header-section-number">5</span> What Does It Mean for a Language Model to Learn to Reason?</a></li>
+  <li><a href="#hardware-and-software-setup" id="toc-hardware-and-software-setup" class="nav-link" data-scroll-target="#hardware-and-software-setup"><span class="header-section-number">6</span> Hardware and Software Setup</a>
+  <ul class="collapse">
+  <li><a href="#hardware" id="toc-hardware" class="nav-link" data-scroll-target="#hardware"><span class="header-section-number">6.1</span> Hardware</a></li>
+  <li><a href="#software" id="toc-software" class="nav-link" data-scroll-target="#software"><span class="header-section-number">6.2</span> Software</a></li>
+  <li><a href="#energy-measurement" id="toc-energy-measurement" class="nav-link" data-scroll-target="#energy-measurement"><span class="header-section-number">6.3</span> Energy Measurement</a></li>
+  <li><a href="#reasoning-puzzles-and-evaluation" id="toc-reasoning-puzzles-and-evaluation" class="nav-link" data-scroll-target="#reasoning-puzzles-and-evaluation"><span class="header-section-number">6.4</span> Reasoning Puzzles and Evaluation</a>
+  <ul class="collapse">
+  <li><a href="#training-and-evaluation-sets" id="toc-training-and-evaluation-sets" class="nav-link" data-scroll-target="#training-and-evaluation-sets">Training and Evaluation Sets</a></li>
+  <li><a href="#evaluation-metrics" id="toc-evaluation-metrics" class="nav-link" data-scroll-target="#evaluation-metrics">Evaluation Metrics</a></li>
+  </ul></li>
+  <li><a href="#training-conditions" id="toc-training-conditions" class="nav-link" data-scroll-target="#training-conditions"><span class="header-section-number">6.5</span> Training Conditions</a></li>
+  </ul></li>
+  <li><a href="#experiment-1-gpt-2" id="toc-experiment-1-gpt-2" class="nav-link" data-scroll-target="#experiment-1-gpt-2"><span class="header-section-number">7</span> Experiment 1: GPT-2</a>
+  <ul class="collapse">
+  <li><a href="#what-we-tried" id="toc-what-we-tried" class="nav-link" data-scroll-target="#what-we-tried"><span class="header-section-number">7.1</span> What We Tried</a></li>
+  <li><a href="#five-person-pilot-results" id="toc-five-person-pilot-results" class="nav-link" data-scroll-target="#five-person-pilot-results"><span class="header-section-number">7.2</span> Five-Person Pilot Results</a></li>
+  <li><a href="#did-worked-steps-help" id="toc-did-worked-steps-help" class="nav-link" data-scroll-target="#did-worked-steps-help"><span class="header-section-number">7.3</span> Did Worked Steps Help?</a></li>
+  <li><a href="#data-and-results" id="toc-data-and-results" class="nav-link" data-scroll-target="#data-and-results"><span class="header-section-number">7.4</span> Data and Results</a></li>
+  <li><a href="#energy-measurement-1" id="toc-energy-measurement-1" class="nav-link" data-scroll-target="#energy-measurement-1"><span class="header-section-number">7.5</span> Energy Measurement</a></li>
+  <li><a href="#what-did-we-learn" id="toc-what-did-we-learn" class="nav-link" data-scroll-target="#what-did-we-learn"><span class="header-section-number">7.6</span> What Did We Learn?</a></li>
+  </ul></li>
+  <li><a href="#experiment-2-qwen3-4b" id="toc-experiment-2-qwen3-4b" class="nav-link" data-scroll-target="#experiment-2-qwen3-4b"><span class="header-section-number">8</span> Experiment 2: Qwen3-4B</a>
+  <ul class="collapse">
+  <li><a href="#initial-diagnostic" id="toc-initial-diagnostic" class="nav-link" data-scroll-target="#initial-diagnostic"><span class="header-section-number">8.1</span> Initial Diagnostic</a></li>
+  <li><a href="#supervised-lora-training" id="toc-supervised-lora-training" class="nav-link" data-scroll-target="#supervised-lora-training"><span class="header-section-number">8.2</span> Supervised LoRA Training</a></li>
+  <li><a href="#learning-from-feedback" id="toc-learning-from-feedback" class="nav-link" data-scroll-target="#learning-from-feedback"><span class="header-section-number">8.3</span> Learning from Feedback</a></li>
+  <li><a href="#did-worked-steps-help-1" id="toc-did-worked-steps-help-1" class="nav-link" data-scroll-target="#did-worked-steps-help-1"><span class="header-section-number">8.4</span> Did Worked Steps Help?</a></li>
+  <li><a href="#fresh-puzzle-comparison" id="toc-fresh-puzzle-comparison" class="nav-link" data-scroll-target="#fresh-puzzle-comparison"><span class="header-section-number">8.5</span> Fresh-Puzzle Comparison</a></li>
+  <li><a href="#what-did-we-learn-1" id="toc-what-did-we-learn-1" class="nav-link" data-scroll-target="#what-did-we-learn-1"><span class="header-section-number">8.6</span> What Did We Learn?</a></li>
+  <li><a href="#code-and-data" id="toc-code-and-data" class="nav-link" data-scroll-target="#code-and-data"><span class="header-section-number">8.7</span> Code and Data</a></li>
+  <li><a href="#energy-measurement-2" id="toc-energy-measurement-2" class="nav-link" data-scroll-target="#energy-measurement-2"><span class="header-section-number">8.8</span> Energy Measurement</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">9</span> Conclusion</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar"><div class="quarto-margin-header"><div class="margin-header-item">
+<!-- subscribe.html — simplified, no-JS Mailchimp form -->
+<div id="mc_embed_signup">
+  <form action="https://gmail.us12.list-manage.com/subscribe/post?u=1f588641ad0b06cbeecabd12b&amp;id=ca6e7ad445&amp;f_id=0028c0e1f0" method="post" id="mc-embedded-subscribe-form" name="mc-embedded-subscribe-form" target="_blank">
+    <h2>Subscribe</h2>
+    <div class="mc-field-group">
+      <label for="mce-EMAIL">Email Address</label>
+      <input type="email" name="EMAIL" class="required email" id="mce-EMAIL" required="">
+    </div>
+
+    <!-- honeypot — DO NOT remove, Mailchimp needs it for bot protection -->
+    <div style="position: absolute; left: -5000px;" aria-hidden="true">
+      <input type="text" name="b_1f588641ad0b06cbeecabd12b_ca6e7ad445" tabindex="-1" value="">
+    </div>
+
+    <div>
+      <input type="submit" name="subscribe" id="mc-embedded-subscribe" class="button" value="Subscribe">
+    </div>
+  </form>
+</div>
+</div></div>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Can a Language Model Teach Itself to Reason?</h1>
+<p class="subtitle lead">Comparing Feedback Methods for Fine-Tuning Small Language Models—and an Attempt to Measure Their Energy Use</p>
+  <div class="quarto-categories">
+    <div class="quarto-category">Machine Learning</div>
+    <div class="quarto-category">Neural Networks</div>
+    <div class="quarto-category">Embedded Systems</div>
+    <div class="quarto-category">Electronics</div>
+    <div class="quarto-category">Electrical Engineering</div>
+    <div class="quarto-category">Tutorial</div>
+    <div class="quarto-category">Engineering</div>
+    <div class="quarto-category">Energy Efficiency</div>
+    <div class="quarto-category">Large Language Models</div>
+    <div class="quarto-category">Transformers</div>
+    <div class="quarto-category">Deep Learning</div>
+    <div class="quarto-category">Reasoning</div>
+    <div class="quarto-category">Philosophy</div>
+    <div class="quarto-category">Reinforcement Learning</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    <p>Can small language models improve at logic puzzles by learning from their own answers? We explore supervised fine-tuning, LoRA, DPO, and a GRPO-style method, while investigating the energy cost of training.</p>
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Rick Rejeleene </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 24, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>In an earlier article, <a href="../2026-12-20-MicroControllerML/">Can a Microcontroller Learn?</a> we explored whether neural networks could be trained on a microcontroller, the Pimoroni Explorer RP2350. We found that they could.</p>
+<p>Next, In <a href="../2026-12-20-Teensy/">Training a Transformer from Scratch on a Microcontroller</a>, We trained a small Transformer in C++ on a Teensy 4.1 and measured its power consumption. In our energy test, 10,000 training updates cost less than one-thousandth of a cent in electricity. The model learned some patterns in <em>Alice in Wonderland</em>, but its generated sentences were not consistently coherent or semantically correct.</p>
+<p>These experiments left us with another question: once a language model has learned from text, how can we improve its ability to solve problems?</p>
+<p>In this post, we explore whether a language model can improve at reasoning tasks by learning from feedback on its own answers, without being explicitly taught the correct reasoning process. We also attempted to measure the energy used by the experiments, although unreliable power readings prevented us from comparing energy costs.</p>
+<div style="background: #f0efe7; border: 1px solid #d3d0c7; border-radius: 14px; padding: 18px 22px; margin: 1.5em 0; color: #343a40;">
+<p><strong>Our Questions</strong></p>
+<ol type="1">
+<li><p>Can a small language model get better at solving puzzles by learning from its own answers?</p></li>
+<li><p>Which type of feedback helps it improve the most?</p></li>
+<li><p>How much energy does that improvement require?</p></li>
+</ol>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../images/reasoningmodel/shelly1.png" class="img-fluid figure-img"></p>
+<figcaption>Shelly Plug US Gen4.</figcaption>
+</figure>
+</div>
+</section>
+<section id="brief-history-of-large-language-models-reasoning" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Brief History of Large Language Model’s Reasoning</h1>
+<div style="border: 1px solid #d1d1c7; border-radius: 16px; padding: 1.5rem; margin: 1.5rem 0; background: transparent;">
+<p>A language model (LM) is a probabilistic model that defines a probability distribution over sequences of linguistic units, such as characters, subwords, or words. It can be used to estimate the likelihood of a sequence or predict subsequent tokens given a preceding context.</p>
+</div>
+<p>For a more detailed introduction, see <a href="../2026-12-20-Teensy/#what-is-a-language-model">What Is a Language Model?</a> in my previous article.</p>
+<p>Transformer model, which is the architecture for majority of the Large Language models, displayed high performance on sequence-to-sequence tasks such as machine translation. On the WMT 2014 English-to-German translation benchmark, the Transformer achieved a BLEU score of 28.4, exceeding the previous best reported result by more than two BLEU points <span class="citation" data-cites="vaswani2017attention"><a href="#ref-vaswani2017attention" role="doc-biblioref">[1]</a></span>. BLEU score measures aspects of overlap between machine-generated and reference translations.</p>
+<p>Since the performance of Transformer model was high, researchers applied the model to variety of tasks such as question answering, text classification, and natural language inference. Researchers applied the model to beyond text, the Vision Transformer (ViT) achieved strong results in image classification by processing images as sequences of patches <span class="citation" data-cites="dosovitskiy2020image"><a href="#ref-dosovitskiy2020image" role="doc-biblioref">[2]</a></span>, while TimeSformer adapted the architecture for video classification by processing patches from video frames <span class="citation" data-cites="bertasius2021spacetime"><a href="#ref-bertasius2021spacetime" role="doc-biblioref">[3]</a></span>.</p>
+<p>Generative Pre-trained Transformer (GPT) was introduced, referred to as GPT-1, Unlike the original Transformer, which used both an encoder and a decoder for translation, GPT-1 used a decoder-only architecture. It was first trained on unlabeled text to predict the next token, and then fine-tuned on labeled examples for specific language-understanding tasks <span class="citation" data-cites="radford2018gpt"><a href="#ref-radford2018gpt" role="doc-biblioref">[4]</a></span>. GPT-1 demonstrated that a Transformer language model pretrained on general text could be adapted to multiple language-understanding tasks.</p>
+<p>Researchers subsequently applied Transformer architectures to language modeling at increasing scales, noticing increased performance measures. GPT-2, whose largest version contained 1.5 billion parameters. Trained to predict text, GPT-2 could perform several language tasks without additional task-specific training. For example, it achieved an F1 score of 55 on the CoQA reading comprehension dataset in the paper’s zero-shot evaluation <span class="citation" data-cites="radford2019language"><a href="#ref-radford2019language" role="doc-biblioref">[5]</a></span>. Subsequently, researchers introduced GPT-3, an autoregressive language model with 175 billion parameters. GPT-3 could perform a range of tasks by receiving instructions and a few examples in its prompt, without updating its parameters for each task. The authors evaluated the model on language tasks as well as tasks involving arithmetic and other forms of problem solving <span class="citation" data-cites="brown2020language"><a href="#ref-brown2020language" role="doc-biblioref">[6]</a></span>.</p>
+<p>When language models produced an answer, researchers wondered, could it also produce intermediate steps, because some tasks, such as multi-digit arithmetic and program execution, require a sequence of operations</p>
+<p>In 2021, Nye et al.&nbsp;showed that <em>scratchpads</em> intermediate computation steps written before an answer, which improved performance on tasks such as arithmetic and program execution <span class="citation" data-cites="nye2021scratchpads"><a href="#ref-nye2021scratchpads" role="doc-biblioref">[7]</a></span>. In 2022, Wei et al.&nbsp;introduced <em>chain-of-thought prompting</em>, providing examples of step-by-step solutions. Using this approach, PaLM achieved approximately 58% accuracy on GSM8K, a grade-school math benchmark <span class="citation" data-cites="wei2022chain"><a href="#ref-wei2022chain" role="doc-biblioref">[8]</a></span>. Kojima et al.&nbsp;later showed that asking <code>text-davinci-002</code> to reason step by step, without worked examples, increased its GSM8K accuracy from 10.4% to 40.7%<span class="citation" data-cites="kojima2022zeroshot"><a href="#ref-kojima2022zeroshot" role="doc-biblioref">[9]</a></span>. Researchers also explored improving reasoning through training. Zelikman et al.’s Self-Taught Reasoner (STaR) generates answers and rationales, selects examples using answer correctness, and fine-tunes the model on them <span class="citation" data-cites="zelikman2022star"><a href="#ref-zelikman2022star" role="doc-biblioref">[10]</a></span>.</p>
+<p>In 2023, Bubeck, Horvitz, and colleagues at Microsoft Research investigated an early version of GPT-4 in <em>Sparks of Artificial General Intelligence</em>. They reported that the model could complete a variety of tasks involving mathematics, coding, medicine, law, and psychology. The authors argued that these capabilities showed early signs of general intelligence, while also documenting the model’s limitations <span class="citation" data-cites="bubeck2023sparks"><a href="#ref-bubeck2023sparks" role="doc-biblioref">[11]</a></span></p>
+<p><strong>What Do We Mean by Reasoning?</strong></p>
+<p>In everyday usage, <em>reasoning</em> involves using information and existing knowledge to draw conclusions, make decisions, or build an argument.</p>
+<p>In the context of language models, Sebastian Raschka describes reasoning from a practical perspective: a model can generate intermediate steps while working toward an answer <span class="citation" data-cites="raschkaReasoningBook"><a href="#ref-raschkaReasoningBook" role="doc-biblioref">[12]</a></span>.&nbsp; These steps may help with tasks such as mathematics, coding, and logic puzzles.<br>
+</p>
+<p>However, generating steps does not guarantee that they are correct. A model can produce a plausible explanation and still make an error or arrive at a correct answer through an invalid explanation. In this article, we therefore evaluate reasoning through the model’s performance on puzzles, while also examining its generated solutions.</p>
+</section>
+<section id="how-does-reasoning-in-large-language-models-work" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> How Does Reasoning in Large Language Models work?</h1>
+<p>Having understood reasoning, broadly we can group LLM’s way to execute reasoning by two categories,</p>
+<ol type="1">
+<li>During Inference time method</li>
+<li>While Training time methods</li>
+</ol>
+<p>While this list is not exhaustive; During inference time method, we change the way how the model selects or generates the answer, the weights stay fixed. What’s important to realize is at the end, the LLM still processes next step token prediction. For training time methods, we change how the model’s weights using examples, feedback. Both methods can be combined as well as including additional external tools such as a calculator or code interpreter, to obtain information that informs their next steps.</p>
+<p>Examples of Inference time method, includes, chain-of-thought prompting, generating multiple solutions, and using a verifier to select an answer. Examples of Training time method, includes, supervised fine-tuning, preference optimization, and reinforcement learning with verifiable rewards.</p>
+</section>
+<section id="state-of-the-art-reasoning-models" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> State of the Art Reasoning Models</h1>
+<p>We’d briefly look at the important reasoning models. For more detailed understanding of how they work, We’d have to cover them in another post. For now, our explanations would be concise.</p>
+<p>The state of the art models are built on several lines of research, generating intermediate steps, exploring multiple solutions, checking answers, and training models using feedback.</p>
+<div class="hardware-table reasoning-papers-table">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Work</th>
+<th>Approach</th>
+<th>Contribution</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Chain-of-Thought Prompting</strong> (Wei et al., 2022)</td>
+<td>Intermediate steps</td>
+<td>Showed that examples containing step-by-step solutions could improve performance on arithmetic, commonsense, and symbolic reasoning tasks <span class="citation" data-cites="wei2022chain"><a href="#ref-wei2022chain" role="doc-biblioref">[8]</a></span>.</td>
+</tr>
+<tr class="even">
+<td><strong>Self-Consistency</strong> (Wang et al., 2022)</td>
+<td>Multiple solutions</td>
+<td>Generated several reasoning paths and selected the most frequent final answer, rather than relying on a single path <span class="citation" data-cites="wang2022selfconsistency"><a href="#ref-wang2022selfconsistency" role="doc-biblioref">[13]</a></span>.</td>
+</tr>
+<tr class="odd">
+<td><strong>STaR</strong> (Zelikman et al., 2022)</td>
+<td>Learning from generated solutions</td>
+<td>Iteratively generated rationales, selected examples using answer correctness, and fine-tuned the model on them <span class="citation" data-cites="zelikman2022star"><a href="#ref-zelikman2022star" role="doc-biblioref">[10]</a></span>.</td>
+</tr>
+<tr class="even">
+<td><strong>Let’s Verify Step by Step</strong> (Lightman et al., 2023)</td>
+<td>Step-level feedback</td>
+<td>Compared feedback on intermediate steps with feedback on final answers when training verifiers. In the authors’ mathematics experiments, step-level supervision was more effective <span class="citation" data-cites="lightman2023verify"><a href="#ref-lightman2023verify" role="doc-biblioref">[14]</a></span>.</td>
+</tr>
+<tr class="odd">
+<td><strong>Direct Preference Optimization</strong> (Rafailov et al., 2023)</td>
+<td>Preference-based training</td>
+<td>Introduced a method for training on preferred and rejected responses without a separate reward-model training stage and reinforcement-learning loop <span class="citation" data-cites="rafailov2023dpo"><a href="#ref-rafailov2023dpo" role="doc-biblioref">[15]</a></span>.</td>
+</tr>
+<tr class="even">
+<td><strong>GRPO / DeepSeekMath</strong> (Shao et al., 2024)</td>
+<td>Group-based reinforcement learning</td>
+<td>Introduced Group Relative Policy Optimization (GRPO), which generates several answers to a problem and uses their relative rewards to guide model updates <span class="citation" data-cites="shao2024deepseekmath"><a href="#ref-shao2024deepseekmath" role="doc-biblioref">[16]</a></span>.</td>
+</tr>
+<tr class="odd">
+<td><strong>DeepSeek-R1</strong> (DeepSeek-AI, 2025)</td>
+<td>Reinforcement learning and distillation</td>
+<td>Applied GRPO in reasoning-model training and released smaller models distilled from a stronger reasoning model <span class="citation" data-cites="deepseek2025r1"><a href="#ref-deepseek2025r1" role="doc-biblioref">[17]</a></span>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>OpenAI o1 (2024)</strong> was an important step toward models trained specifically for complex reasoning using reinforcement learning. OpenAI reported that o1’s performance improved with additional reinforcement-learning training and, in its evaluations, more computation at inference time. This showed how giving a model more opportunities to work through a problem could improve performance on some difficult tasks<span class="citation" data-cites="openai2024o1"><a href="#ref-openai2024o1" role="doc-biblioref">[18]</a></span>.</p>
+<p><strong>DeepSeek-R1 (2025)</strong> provided a more detailed public account of reasoning-model training. The researchers used GRPO and rewards for tasks with checkable answers, such as mathematics and coding. They also released smaller models distilled from a stronger reasoning model, making it possible to study reasoning-oriented models at different sizes <span class="citation" data-cites="deepseek2025r1"><a href="#ref-deepseek2025r1" role="doc-biblioref">[17]</a></span>.</p>
+<p><strong>OpenAI GPT-6.3 Astra (2026)</strong> extends inference-time computation through a <em>persistent mode</em>, which gives the system more time to work on a difficult task and use information from earlier attempts. OpenAI reports that, on its internal set of difficult mathematical research problems, Astra scored 78.5% in persistent mode, compared with 67.3% at its maximum standard reasoning effort. These are OpenAI-reported results under its evaluation conditions <span class="citation" data-cites="openai2026astra"><a href="#ref-openai2026astra" role="doc-biblioref">[19]</a></span>.</p>
+<p><strong>Anthropic Claude Opus 5.6 and Sonnet 5.6 (2026)</strong> are hybrid reasoning models intended for tasks such as coding, analysis, and knowledge work. Anthropic reports improvements in Opus 5.6’s ability to check its work and interpret visual and spatial information, including charts, documents, and 3D designs <span class="citation" data-cites="anthropic2026claude"><a href="#ref-anthropic2026claude" role="doc-biblioref">[20]</a></span>.</p>
+<p><strong>Google Gemini 4 Argon (2026)</strong> is a multimodal reasoning model based on a <em>sparse mixture-of-experts</em> Transformer. This architecture routes inputs through selected parts of the model rather than activating every expert for each token. Argon can process text, images, and audio <span class="citation" data-cites="google2026argon"><a href="#ref-google2026argon" role="doc-biblioref">[21]</a></span>.</p>
+<p><strong>Mixture of Experts</strong> Originally introduced before the Transformers in 1991, where researchers described a system, in which gating network guides inputs to multiple expert networks, allowing the experts to learn different part of a task<span class="citation" data-cites="jacobs1991adaptive"><a href="#ref-jacobs1991adaptive" role="doc-biblioref">[22]</a></span>. It’s important to understand, Mixture of Experts is an <strong>architectural approach</strong>, not a reasoning algorithm. It’s applied in DeepSeek’s R1, where MoE architecture with approx 671 billion total parameters, 37 billion activated per token, what the MOE does in R1 is control, which network components process a token. The benefit of this approach is more model capacity without using every parameter for every token.</p>
+<p>These models illustrate several directions in reasoning research, learning from feedback, using more computation at inference time, training smaller models from stronger ones, and combining reasoning with tools and multimodal inputs.</p>
+<p>The complete training recipes for Astra, Claude 5.6, and Gemini 4 Argon are not in public domain. We therefore cannot assume that they use the same training algorithm as DeepSeek-R1, or attribute their improvements to any one method.</p>
+<p>For our experiment, the central distinction is the <strong>source of feedback</strong>, we compared supplied correct examples, selected self-generated solutions, preferences between solutions, and numerical rewards, such as 0 for wrong answer, 1 for correct answer.</p>
+</section>
+<section id="what-does-it-mean-for-a-language-model-to-learn-to-reason" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> What Does It Mean for a Language Model to Learn to Reason?</h1>
+<p>Consider a simple example:</p>
+<blockquote class="blockquote">
+<p>A box contains three red balls and two blue balls. How many balls are in the box?</p>
+</blockquote>
+<p>A language model might generate:</p>
+<blockquote class="blockquote">
+<p>There are three red balls and two blue balls. Therefore, there are five balls in total.</p>
+</blockquote>
+<p>The model produces this answer by predicting a sequence of tokens using the parameters it acquired during earlier training. If we ask it to “think step by step,” it may generate a longer solution and arrive at a different answer. However, prompting alone does not change the model’s parameters.</p>
+<p><strong>Learning requires a change to the model.</strong></p>
+<p>In our experiments, we updated the model’s parameters using feedback on answers it generates. For example, the model might produce several answers to a puzzle, and a program could check which final answers are correct. We could then use the selected answers as training examples.</p>
+<p>The process can be summarized as follows:</p>
+<ol type="1">
+<li>Give the model a puzzle</li>
+<li>Ask it to generate one or more candidate solutions</li>
+<li>Use a source of feedback to evaluate those solutions</li>
+<li>Update the model using the feedback or the selected solutions</li>
+<li>Evaluate the updated model on puzzles it has not seen during training</li>
+</ol>
+<p>Different feedback methods can use the model’s answers in different ways. One method might train on solutions whose final answers are correct. Another might compare a preferred solution with a less-preferred one. A reward-based method might assign a numerical score to each answer and use that score during training.</p>
+<p>The model is therefore not learning entirely on its own, the puzzles, checking rules, and training procedure come from outside the model. What it generates for itself are the candidate solutions from which it may learn.</p>
+<p>But how can we tell whether it has improved?<br>
+We can compare its accuracy <strong>before and after training</strong> on a held-out set of puzzles.&nbsp; If accuracy improves, we can say that the model became better at solving those puzzles under our evaluation conditions.<br>
+</p>
+<p>That result would not, by itself, prove that the model learned a general reasoning ability or that every intermediate step it generated was correct. We also inspected its solutions and test on puzzles that differ from those used in training. These checks can help us distinguish improvement on familiar patterns from performance that extends to new problems.</p>
+</section>
+<section id="hardware-and-software-setup" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Hardware and Software Setup</h1>
+<p>To investigate whether a small language model can improve through feedback on its own answers, we need a computer capable of running the model, generating solutions, and updating its parameters.</p>
+<p>Unlike our previous experiment on the Teensy 4.1, where we trained a Transformer from scratch on a microcontroller, this experiment begins with a pretrained language model. We then apply additional training and compare its performance before and after that training.</p>
+<section id="hardware" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="hardware"><span class="header-section-number">6.1</span> Hardware</h2>
+<p>The experiments are conducted locally on an Apple MacBook Pro with the following specifications:</p>
+<div class="hardware-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Specification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Computer</td>
+<td>Apple MacBook Pro</td>
+</tr>
+<tr class="even">
+<td>Chip</td>
+<td>Apple M3 Max</td>
+</tr>
+<tr class="odd">
+<td>CPU</td>
+<td>16 cores: 12 performance cores and 4 efficiency cores</td>
+</tr>
+<tr class="even">
+<td>Unified memory</td>
+<td>64 GB</td>
+</tr>
+<tr class="odd">
+<td>Energy measurement</td>
+<td>Shelly Plug US Gen4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The M3 Max uses <em>unified memory</em>, which allows the CPU and GPU to access a shared pool of memory. This is useful when running and fine-tuning language models locally, although the amount of memory available to a model also depends on the operating system and other applications.</p>
+</section>
+<section id="software" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="software"><span class="header-section-number">6.2</span> Software</h2>
+<p>We used two pretrained language models, GPT-2 Small and Qwen3-4B, to generate puzzle solutions, perform additional training, and evaluate the results locally on Apple Silicon.</p>
+<div class="hardware-table">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Selection</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Programming language</td>
+<td>Python 3.12.7</td>
+</tr>
+<tr class="even">
+<td>Pretrained models</td>
+<td>GPT-2 Small (<code>openai-community/gpt2</code>) and Qwen3-4B (<code>Qwen/Qwen3-4B</code>)</td>
+</tr>
+<tr class="odd">
+<td>Model sizes</td>
+<td>Approximately 124 million and 4 billion parameters, respectively</td>
+</tr>
+<tr class="even">
+<td>Training framework</td>
+<td>PyTorch 2.7.1</td>
+</tr>
+<tr class="odd">
+<td>Model and tokenizer library</td>
+<td>Transformers 5.1.0</td>
+</tr>
+<tr class="even">
+<td>Parameter-efficient fine-tuning</td>
+<td>LoRA using PEFT for Qwen3-4B</td>
+</tr>
+<tr class="odd">
+<td>Hardware acceleration</td>
+<td>Apple Metal Performance Shaders (MPS)</td>
+</tr>
+<tr class="even">
+<td>Model weights and tokenizers</td>
+<td>Hugging Face</td>
+</tr>
+<tr class="odd">
+<td>Puzzle evaluation</td>
+<td>Programmatically generated knights-and-knaves puzzles with an answer checker</td>
+</tr>
+<tr class="even">
+<td>Evaluation metrics</td>
+<td>Single-answer accuracy, multi-sample accuracy, and answer format compliance</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The GPT-2 experiments updated model weights directly. For Qwen3-4B, we trained LoRA adapters, updating approximately 2.95 million parameters while keeping the base model weights fixed.</p>
+</section>
+<section id="energy-measurement" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="energy-measurement"><span class="header-section-number">6.3</span> Energy Measurement</h2>
+<p>To measure electricity consumption, we connected the MacBook’s power adapter to a Shelly Plug US Gen4 and record its power use during the experiments. The plug measures power at the wall for the connected adapter. This measurement can include the laptop’s overall activity and battery charging; it is not a direct measurement of the model or the GPU alone. We documented the battery and charging conditions, the duration of each run, and any other relevant activity. Where possible, we reported the energy used for each stage generating answers, training, and evaluation, as well as the total energy for each experimental condition.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../images/reasoningmodel/shelly2.png" class="img-fluid figure-img"></p>
+<figcaption>Shelly Plug US Gen4.</figcaption>
+</figure>
+</div>
+</section>
+<section id="reasoning-puzzles-and-evaluation" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="reasoning-puzzles-and-evaluation"><span class="header-section-number">6.4</span> Reasoning Puzzles and Evaluation</h2>
+<p>To evaluate the model, we need problems with answers that can be checked reliably. For this experiment, we used <em>Knights and Knaves</em> puzzles.</p>
+<p>In these puzzles, each character is either a <strong>knight</strong>, who always tells the truth, or a <strong>knave</strong>, who always lies. The task is to determine each character’s identity from the statements they make.</p>
+<p>For example:</p>
+<blockquote class="blockquote">
+<p>Alice says, “Bob is a knave.”<br>
+Bob says, “Alice and I are different types.”<br>
+Who is a knight, and who is a knave?</p>
+</blockquote>
+<p>To solve the puzzle, we can test the possible assignments against both statements. The consistent assignment is that <strong>Alice is a knave and Bob is a knight</strong>.</p>
+<p>We generated puzzles programmatically and use an answer checker to determine whether a proposed assignment satisfies the puzzle’s statements. The checker provides feedback on the final answer; it does not necessarily verify every step in the model’s explanation.</p>
+<section id="training-and-evaluation-sets" class="level3">
+<h3 class="anchored" data-anchor-id="training-and-evaluation-sets">Training and Evaluation Sets</h3>
+<p>We divided the puzzles into separate training, validation, and test sets:</p>
+<ol type="1">
+<li><strong>Training set:</strong> Puzzles used to generate solutions and provide feedback during training.</li>
+<li><strong>Validation set:</strong> Puzzles used to compare settings and select checkpoints during development.</li>
+<li><strong>Test set:</strong> Held-out puzzles used to evaluate the final model after the training procedure and settings have been selected.</li>
+</ol>
+<p>We also tested puzzles that differ from the training examples, such as puzzles with different numbers of characters or statement patterns. This helped us examine whether any improvement extends beyond the types of puzzles encountered during training.</p>
+</section>
+<section id="evaluation-metrics" class="level3">
+<h3 class="anchored" data-anchor-id="evaluation-metrics">Evaluation Metrics</h3>
+<p>We compared the model before and after training using the following measures:</p>
+<div class="hardware-table">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Single-answer accuracy</td>
+<td>The percentage of puzzles the model solves correctly with one generated answer</td>
+</tr>
+<tr class="even">
+<td>Multi-sample accuracy</td>
+<td>The percentage of puzzles for which at least one of several generated answers is correct</td>
+</tr>
+<tr class="odd">
+<td>Answer format compliance</td>
+<td>The percentage of responses from which we can extract a valid assignment</td>
+</tr>
+<tr class="even">
+<td>Performance on different puzzle types</td>
+<td>Accuracy on held-out puzzles with structures or difficulty levels different from those used in training</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For multi-sample accuracy, we reported how many answers are generated per puzzle and how they are sampled. Finding a correct answer among several attempts does not mean the model could identify that answer without the checker.</p>
+<p>We also inspected examples of generated solutions to look for invalid steps, inconsistent explanations, and cases where the final answer is correct despite faulty reasoning.</p>
+</section>
+</section>
+<section id="training-conditions" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="training-conditions"><span class="header-section-number">6.5</span> Training Conditions</h2>
+<p>To examine how feedback affects learning, we started each training condition from the same pretrained <strong>GPT-2 Small</strong> model and evaluate the resulting models using the same held-out puzzles.</p>
+<p>The planned conditions are:</p>
+<div class="hardware-table training-conditions-table">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th>Feedback or training signal</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Base model</td>
+<td>No additional training</td>
+<td>Establish starting performance</td>
+</tr>
+<tr class="even">
+<td>Supervised fine-tuning</td>
+<td>Correct training examples</td>
+<td>Measure how the model responds to explicit examples</td>
+</tr>
+<tr class="odd">
+<td>Correctness-filtered self-training</td>
+<td>The model’s own generated solutions, selected using an answer checker</td>
+<td>Test whether the model can improve by training on its own answers that pass the checker</td>
+</tr>
+<tr class="even">
+<td>Preference-based training</td>
+<td>Pairs of preferred and less-preferred generated answers</td>
+<td>Test whether comparative feedback can improve performance</td>
+</tr>
+<tr class="odd">
+<td>Reward-based training</td>
+<td>A numerical reward based on a scoring rule</td>
+<td>Test whether optimizing a reward can improve performance</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The supervised condition provides a useful reference, but it differs from the self-training condition: it uses supplied examples rather than relying only on the model’s own generated solutions. The feedback available to each condition is documented alongside the results.</p>
+<p>For a fair comparison, we used the same base model, training and evaluation splits, answer format, and evaluation procedure across conditions. We report the available details on generated solutions, training examples, and parameter updates. We attempted to compare energy use, but the readings were unreliable.</p>
+<p>The exact training settings, including learning rates, batch sizes, sampling settings, and stopping criteria, are recorded with the experiments.</p>
+</section>
+</section>
+<section id="experiment-1-gpt-2" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Experiment 1: GPT-2</h1>
+<p>We first investigated whether a small language model could improve at knight-and-knave puzzles through supervised examples and different forms of feedback. We used the smallest GPT-2 checkpoint, <code>openai-community/gpt2</code>, and ran the experiments on a MacBook Pro with an Apple M3 Max.</p>
+<p>A separate checker enumerated possible assignments and retained puzzles with exactly one consistent solution. Our evaluation measured whether the model produced a parseable answer and whether every person’s assigned role was correct.</p>
+<section id="what-we-tried" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="what-we-tried"><span class="header-section-number">7.1</span> What We Tried</h2>
+<p>We began with five-person puzzles and trained GPT-2 on 80 examples. The supervised model learned the requested answer format, but it repeated the same assignment across all 20 validation puzzles.</p>
+<p>We then explored three forms of feedback:</p>
+<ul>
+<li><strong>Correctness-filtered self-training:</strong> train on the model’s own answers that passed the checker.</li>
+<li><strong>Preference training:</strong> use DPO to favor correct answers over incorrect answers.</li>
+<li><strong>Reward-based training:</strong> use a simplified GRPO-style procedure that compares rewards within groups of generated answers.</li>
+</ul>
+<p>We also compared final-answer training with <strong>scratchpad training</strong> on a separate three-person dataset. The scratchpad examples contained checker-generated intermediate steps followed by the correct answer.</p>
+</section>
+<section id="five-person-pilot-results" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="five-person-pilot-results"><span class="header-section-number">7.2</span> Five-Person Pilot Results</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th style="text-align: right;">Parseable answers</th>
+<th style="text-align: right;">Complete puzzles correct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Original GPT-2</td>
+<td style="text-align: right;">0/20</td>
+<td style="text-align: right;">0/20</td>
+</tr>
+<tr class="even">
+<td>Supervised fine-tuning</td>
+<td style="text-align: right;">20/20</td>
+<td style="text-align: right;">0/20</td>
+</tr>
+<tr class="odd">
+<td>Correctness-filtered self-training</td>
+<td style="text-align: right;">20/20</td>
+<td style="text-align: right;">2/20</td>
+</tr>
+<tr class="even">
+<td>Matched supplied-answer control</td>
+<td style="text-align: right;">20/20</td>
+<td style="text-align: right;">2/20</td>
+</tr>
+<tr class="odd">
+<td>DPO pilot</td>
+<td style="text-align: right;">20/20</td>
+<td style="text-align: right;">0/20</td>
+</tr>
+<tr class="even">
+<td>GRPO-style pilot</td>
+<td style="text-align: right;">20/20</td>
+<td style="text-align: right;">0/20</td>
+</tr>
+</tbody>
+</table>
+<p>The self-training model produced the same answer for every validation puzzle. The matched control, trained on the same selected answers supplied directly, produced the same result. Consequently, the 2/20 score does not establish an advantage from using self-generated answers.</p>
+<p>DPO and GRPO-style training changed the model’s answer patterns, but neither improved exact validation accuracy in these small pilots.</p>
+</section>
+<section id="did-worked-steps-help" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="did-worked-steps-help"><span class="header-section-number">7.3</span> Did Worked Steps Help?</h2>
+<p>For a further comparison, we trained models on <strong>180 three-person puzzles</strong>, using three random seeds. Each seed had two conditions: training on final answers and training on checker-generated scratchpads.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Seed</th>
+<th style="text-align: right;">Final answer: validation</th>
+<th style="text-align: right;">Scratchpad: validation</th>
+<th style="text-align: right;">Final answer: both puzzles in a pair correct</th>
+<th style="text-align: right;">Scratchpad: both puzzles in a pair correct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>11</td>
+<td style="text-align: right;">6/40</td>
+<td style="text-align: right;">4/40</td>
+<td style="text-align: right;">0/30</td>
+<td style="text-align: right;">2/30</td>
+</tr>
+<tr class="even">
+<td>22</td>
+<td style="text-align: right;">6/40</td>
+<td style="text-align: right;">6/40</td>
+<td style="text-align: right;">1/30</td>
+<td style="text-align: right;">0/30</td>
+</tr>
+<tr class="odd">
+<td>33</td>
+<td style="text-align: right;">7/40</td>
+<td style="text-align: right;">7/40</td>
+<td style="text-align: right;">0/30</td>
+<td style="text-align: right;">0/30</td>
+</tr>
+</tbody>
+</table>
+<p>In each pair, one statement changed and the correct solution changed. Scratchpad training did not consistently improve validation accuracy or performance on these pairs. None of the three scratchpad models produced an exact match to the checker’s complete trace on the 40 validation puzzles; this strict measure does not rule out partially correct steps.</p>
+<p>The comparison is exploratory. We had already inspected these evaluation sets, and scratchpad training used more target tokens and a larger generation limit.</p>
+</section>
+<section id="data-and-results" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="data-and-results"><span class="header-section-number">7.4</span> Data and Results</h2>
+<p>The generated puzzles, saved predictions, and available run manifests are available in <a href="../../Rejeleene/images/reasoningmodel/gpt2-reasoning-complete.zip">the GPT-2 experiment archive</a></p>
+<p>The archive contains:</p>
+<ul>
+<li><code>dataset_v1/</code>: five-person training, validation, and test puzzles.</li>
+<li><code>two_person_v1/</code>: the smaller two-person pilot.</li>
+<li><code>combined_three_person_v1/</code>: three-person puzzles and saved results.</li>
+<li><code>gpt2_combined_followup_v1/</code>: changed-statement pairs and results.</li>
+<li><code>gpt2_scratchpad_comparison_v1/</code>: scratchpad comparison summaries and predictions.</li>
+<li><code>runs/</code>: available manifests and evaluation results from earlier training runs.</li>
+</ul>
+<p><strong>Reproducibility note:</strong> The experiments were run with Python 3.12.7, PyTorch 2.7.1, Transformers 5.1.0, and the MPS backend. Model weights are not included; the scripts download the original GPT-2 checkpoint and retrain the models.</p>
+</section>
+<section id="energy-measurement-1" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="energy-measurement-1"><span class="header-section-number">7.5</span> Energy Measurement</h2>
+<p>We recorded Shelly Plug US Gen4 readings during several runs. The counter and power readings froze for extended periods in the final comparison, so we could not reliably compare the energy consumption of the methods. We therefore report energy as <strong>unavailable</strong> for this comparison.</p>
+</section>
+<section id="what-did-we-learn" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="what-did-we-learn"><span class="header-section-number">7.6</span> What Did We Learn?</h2>
+<p><strong>GPT-2 learned the answer format, but did not reliably solve the puzzles.</strong></p>
+<p>On the five-person validation set, supervised fine-tuning increased parseable answers from <strong>0/20 to 20/20</strong>, but exact accuracy remained <strong>0/20</strong>. A parseable answer identifies every person as a knight or a knave; it is correct only when every role matches the checked solution.</p>
+<p><strong>Feedback changed the answers, but did not establish a reliable improvement.</strong> DPO and GRPO-style training both scored <strong>0/20</strong> on the five-person validation set. Correctness-filtered self-training scored <strong>2/20</strong>, but produced the same fixed answer for every puzzle. A matched control trained on the same supplied answers also scored <strong>2/20</strong>.</p>
+<p><strong>Worked steps did not consistently help.</strong> In the three-person comparison, scratchpad-trained models scored <strong>4–7/40</strong> across three seeds, compared with <strong>6–7/40</strong> for final-answer training. On 30 changed-statement pairs, one scratchpad model solved both puzzles in <strong>2 pairs</strong>; the other two solved both in none.</p>
+<p><strong>A simple baseline remained competitive.</strong> In a separate three-person test, always predicting the most common training-set assignment solved <strong>9/40</strong> puzzles. Three supervised GPT-2 runs solved <strong>9/40, 12/40, and 9/40</strong>, respectively.</p>
+<p>These are exploratory findings from small datasets and training runs. They do not show that GPT-2 or these methods cannot improve under other conditions. It could be the case, GPT-2’s performance might improve with larger training datasets or compute.</p>
+</section>
+</section>
+<section id="experiment-2-qwen3-4b" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Experiment 2: Qwen3-4B</h1>
+<p>Our GPT-2 pilots did not demonstrate reliable improvement on the puzzles. We next tested a stronger model, Qwen3-4B, on the same kind of task.</p>
+<p>Qwen3-4B is a dense language model with approximately 4 billion parameters. It supports both thinking and non-thinking modes <span class="citation" data-cites="qwen2025qwen3"><a href="#ref-qwen2025qwen3" role="doc-biblioref">[23]</a></span>.</p>
+<section id="initial-diagnostic" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="initial-diagnostic"><span class="header-section-number">8.1</span> Initial Diagnostic</h2>
+<p>We first tested the original model on two previously inspected puzzles. With thinking enabled and a larger token budget, Qwen answered both puzzles correctly. With thinking disabled, it answered one of the two correctly.</p>
+<p>This was only a diagnostic. Two puzzles are not enough to establish whether thinking mode generally improves accuracy.</p>
+</section>
+<section id="supervised-lora-training" class="level2" data-number="8.2">
+<h2 data-number="8.2" class="anchored" data-anchor-id="supervised-lora-training"><span class="header-section-number">8.2</span> Supervised LoRA Training</h2>
+<p>We trained a LoRA adapter on <strong>80 three-person puzzles</strong> for <strong>three epochs</strong>, using the checker’s correct final assignments as training examples. LoRA updated approximately <strong>2.95 million parameters</strong>, or <strong>0.0733%</strong> of the model’s parameters.</p>
+<p>After training, the adapter reproduced <strong>68/80 training answers</strong> using greedy decoding. A fixed-answer baseline based on the most common training assignment solved <strong>10/80</strong>. This showed that the adapter fit many training examples; it did not by itself establish performance on unseen puzzles.</p>
+</section>
+<section id="learning-from-feedback" class="level2" data-number="8.3">
+<h2 data-number="8.3" class="anchored" data-anchor-id="learning-from-feedback"><span class="header-section-number">8.3</span> Learning from Feedback</h2>
+<p>We sampled four answers for each of the 80 training puzzles:</p>
+<ul>
+<li><strong>320/320</strong> answers were parseable.</li>
+<li><strong>265/320</strong> sampled answers were correct.</li>
+<li><strong>71/80</strong> puzzles had at least one correct sampled answer.</li>
+<li><strong>12/80</strong> groups contained both correct and incorrect answers.</li>
+</ul>
+<p>We used these samples to investigate three feedback conditions:</p>
+<ol type="1">
+<li><strong>Correctness-filtered self-training:</strong> train on correct generated answers.</li>
+<li><strong>Preference-based training:</strong> use DPO with 12 correct-versus- incorrect answer pairs.</li>
+<li><strong>Group-relative reward training:</strong> sample groups of answers and update the model using their relative correctness rewards.</li>
+</ol>
+<p>We also trained a <strong>matched supplied-answer control</strong>. Its normalized training text was identical to the selected self-training answers. Therefore, this control tests the training pipeline; it does not establish an advantage from the origin of identical answer text.</p>
+<p>The group-relative pilot used one update per mixed-reward group and no KL penalty. It made <strong>two updates across 20 groups</strong> and should be understood as a simplified policy-gradient experiment, not a full reproduction of DeepSeek-R1’s training procedure.</p>
+</section>
+<section id="did-worked-steps-help-1" class="level2" data-number="8.4">
+<h2 data-number="8.4" class="anchored" data-anchor-id="did-worked-steps-help-1"><span class="header-section-number">8.4</span> Did Worked Steps Help?</h2>
+<p>We trained another LoRA adapter on the same 80 training puzzles, using checker-generated intermediate steps followed by the correct assignments. This allowed us to compare final-answer training with a worked-step condition.</p>
+<p>The conditions differed in their prompts, number of training tokens, and generation limits. The comparison therefore tests the two <em>complete setups</em>, rather than isolating intermediate steps alone.</p>
+</section>
+<section id="fresh-puzzle-comparison" class="level2" data-number="8.5">
+<h2 data-number="8.5" class="anchored" data-anchor-id="fresh-puzzle-comparison"><span class="header-section-number">8.5</span> Fresh-Puzzle Comparison</h2>
+<p>We evaluated the checkpoints on:</p>
+<ul>
+<li><strong>24 fresh three-person puzzles</strong>, with statement truth tables that did not match the earlier three-person data under consistent renaming.</li>
+<li><strong>16 fresh four-person puzzles</strong>, used as a transfer test because the adapters were trained on three-person puzzles.</li>
+</ul>
+<p>The sets were deliberately balanced by answer assignment and are small. Their percentages describe these test sets; they should not be treated as performance estimates for every possible puzzle.</p>
+<div class="hardware-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th style="text-align: right;">Three-person puzzles</th>
+<th style="text-align: right;">Four-person puzzles</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fixed-answer baseline</td>
+<td style="text-align: right;">3/24</td>
+<td style="text-align: right;">1/16</td>
+</tr>
+<tr class="even">
+<td>Supervised LoRA</td>
+<td style="text-align: right;"><strong>12/24</strong></td>
+<td style="text-align: right;"><strong>6/16</strong></td>
+</tr>
+<tr class="odd">
+<td>Correctness-filtered self-training</td>
+<td style="text-align: right;">12/24</td>
+<td style="text-align: right;">5/16</td>
+</tr>
+<tr class="even">
+<td>Matched supplied-answer control</td>
+<td style="text-align: right;">12/24</td>
+<td style="text-align: right;">5/16</td>
+</tr>
+<tr class="odd">
+<td>DPO</td>
+<td style="text-align: right;">12/24</td>
+<td style="text-align: right;">6/16</td>
+</tr>
+<tr class="even">
+<td>Group-relative reward pilot</td>
+<td style="text-align: right;">12/24</td>
+<td style="text-align: right;">6/16</td>
+</tr>
+<tr class="odd">
+<td>Scratchpad training</td>
+<td style="text-align: right;">8/24</td>
+<td style="text-align: right;">3/16</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The supervised, self-training, DPO, and group-relative checkpoints produced parseable answers for every puzzle in these sets. The scratchpad checkpoint produced parseable answers for <strong>9/16</strong> four-person puzzles; <strong>7/16</strong> responses reached the generation limit.</p>
+<p>The original Qwen model was scored 0/40 by the script, but all 40 responses reached the generation limit and failed the answer-only parser. We therefore cannot use that result as a reliable estimate of the original model’s puzzle-solving accuracy.</p>
+</section>
+<section id="what-did-we-learn-1" class="level2" data-number="8.6">
+<h2 data-number="8.6" class="anchored" data-anchor-id="what-did-we-learn-1"><span class="header-section-number">8.6</span> What Did We Learn?</h2>
+<div style="border: 1px solid #d1d1c7; border-radius: 16px; padding: 1.5rem; margin: 1.5rem 0; background: transparent;">
+<p>After supervised fine-tuning, Qwen answered 68 of 80 training puzzles correctly. It also solved 12/24 fresh three-person puzzles and 6/16 four-person puzzles, exceeding the fixed-answer baseline on both sets.</p>
+<p>Self-training, DPO, and group-relative training did not improve the overall scores beyond supervised training. DPO used only 12 preference pairs, and group-relative training made only two updates.</p>
+<p>Scratchpad training scored lower on both fresh sets, although seven four-person responses reached the generation limit.</p>
+<p>These results are specific to our small datasets and training settings. The original Qwen baseline could not be reliably scored because its responses reached the generation limit.</p>
+<p>These results, left me wondering, <strong>“Why did the reasoning not improve?”</strong></p>
+<p>GPT-2 was a smaller model compared to Qwen3-4B. Qwen3-4B was trained on 36 trillion tokens from sources including web text, documents, and synthetic data. They say the training mixture included mathematics, coding, STEM, and reasoning material. In such a case, I wondered why it did not improve or even get 80/80 answers.</p>
+<p>It could be again the case that We might need larger dataset, training on more computation for reasoning to improve. But further experiments are needed to find out.</p>
+</div>
+</section>
+<section id="code-and-data" class="level2" data-number="8.7">
+<h2 data-number="8.7" class="anchored" data-anchor-id="code-and-data"><span class="header-section-number">8.7</span> Code and Data</h2>
+<p>The <a href="../../Rejeleene/images/reasoningmodel/qwen_finish_experiments.py">combined Qwen experiment script</a> generates the fresh puzzles, runs the scratchpad and group-relative pilots, and evaluates the saved checkpoints.</p>
+<p>The <a href="../../Rejeleene/images/reasoningmodel/qwen-experiment-artifacts.zip">Qwen experiment archive</a> contains the available scripts, datasets, predictions, and run summaries.</p>
+</section>
+<section id="energy-measurement-2" class="level2" data-number="8.8">
+<h2 data-number="8.8" class="anchored" data-anchor-id="energy-measurement-2"><span class="header-section-number">8.8</span> Energy Measurement</h2>
+<p>We recorded Shelly Plug US Gen4 readings during several runs. The counter and power readings froze for extended periods in the final comparison, so we could not reliably compare the energy consumption of the methods. We therefore report energy as <strong>unavailable</strong> for this comparison.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../images/reasoningmodel/shelly3.png" class="img-fluid figure-img"></p>
+<figcaption>Shelly Plug displaying readings, but has been unreliable, inconsistent.</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="conclusion" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Conclusion</h1>
+<p>We asked whether a language model could improve at knight-and-knave puzzles by learning from its own answers, which feedback method helped most, and how much energy improvement required.</p>
+<p>For GPT-2, the feedback methods we tested did not produce reliable puzzle-solving improvement. For Qwen3-4B, supervised fine-tuning solved 12/24 fresh three-person puzzles and 6/16 fresh four-person puzzles, exceeding the fixed-answer baseline of 3/24 and 1/16.</p>
+<p>The additional self-training, DPO, and group-relative pilots did not improve Qwen’s overall scores beyond supervised training. We therefore could not identify a feedback method that helped most.</p>
+<p>The original Qwen baseline also could not be scored reliably because its responses were incomplete, limiting our assessment of improvement over the starting model. We could not determine the energy required because the power readings were unreliable. These findings are limited to our small datasets and training settings; other methods or configurations may produce different results. Larger or more diverse datasets, additional training, and different training procedures might produce better results, but further experiments would be needed to determine whether they help.</p>
+</section>
+<section id="references" class="level1 unnumbered">
+<h1 class="unnumbered">References</h1>
+<div id="refs" class="references csl-bib-body" data-entry-spacing="0" role="list">
+<div id="ref-vaswani2017attention" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">A. Vaswani <em>et al.</em>, <span>“Attention is all you need,”</span> <em>arXiv preprint arXiv:1706.03762</em>, 2017, doi: <a href="https://doi.org/10.48550/arXiv.1706.03762">10.48550/arXiv.1706.03762</a>.</div>
+</div>
+<div id="ref-dosovitskiy2020image" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">A. Dosovitskiy <em>et al.</em>, <span>“An image is worth 16x16 words: Transformers for image recognition at scale,”</span> <em>arXiv preprint arXiv:2010.11929</em>, 2020, doi: <a href="https://doi.org/10.48550/arXiv.2010.11929">10.48550/arXiv.2010.11929</a>.</div>
+</div>
+<div id="ref-bertasius2021spacetime" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline">G. Bertasius, H. Wang, and L. Torresani, <span>“Is space-time attention all you need for video understanding?”</span> <em>arXiv preprint arXiv:2102.05095</em>, 2021, doi: <a href="https://doi.org/10.48550/arXiv.2102.05095">10.48550/arXiv.2102.05095</a>.</div>
+</div>
+<div id="ref-radford2018gpt" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">A. Radford, K. Narasimhan, T. Salimans, and I. Sutskever, <span>“Improving language understanding by generative pre-training.”</span> OpenAI, 2018. Available: <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf</a></div>
+</div>
+<div id="ref-radford2019language" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">A. Radford, J. Wu, R. Child, D. Luan, D. Amodei, and I. Sutskever, <span>“Language models are unsupervised multitask learners.”</span> OpenAI, 2019. Available: <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf</a></div>
+</div>
+<div id="ref-brown2020language" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[6] </div><div class="csl-right-inline">T. B. Brown, B. Mann, N. Ryder, M. Subbiah, <em>et al.</em>, <span>“Language models are few-shot learners,”</span> <em>arXiv preprint arXiv:2005.14165</em>, 2020, doi: <a href="https://doi.org/10.48550/arXiv.2005.14165">10.48550/arXiv.2005.14165</a>.</div>
+</div>
+<div id="ref-nye2021scratchpads" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[7] </div><div class="csl-right-inline">M. Nye, A. J. Andreassen, G. Gur-Ari, H. Michalewski, <em>et al.</em>, <span>“Show your work: Scratchpads for intermediate computation with language models,”</span> <em>arXiv preprint arXiv:2112.00114</em>, 2021, doi: <a href="https://doi.org/10.48550/arXiv.2112.00114">10.48550/arXiv.2112.00114</a>.</div>
+</div>
+<div id="ref-wei2022chain" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[8] </div><div class="csl-right-inline">J. Wei <em>et al.</em>, <span>“Chain-of-thought prompting elicits reasoning in large language models,”</span> <em>arXiv preprint arXiv:2201.11903</em>, 2022, doi: <a href="https://doi.org/10.48550/arXiv.2201.11903">10.48550/arXiv.2201.11903</a>.</div>
+</div>
+<div id="ref-kojima2022zeroshot" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[9] </div><div class="csl-right-inline">T. Kojima, S. S. Gu, M. Reid, Y. Matsuo, and Y. Iwasawa, <span>“Large language models are zero-shot reasoners,”</span> <em>arXiv preprint arXiv:2205.11916</em>, 2022, doi: <a href="https://doi.org/10.48550/arXiv.2205.11916">10.48550/arXiv.2205.11916</a>.</div>
+</div>
+<div id="ref-zelikman2022star" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[10] </div><div class="csl-right-inline">E. Zelikman, Y. Wu, J. Mu, and N. D. Goodman, <span>“<span>STaR</span>: Bootstrapping reasoning with reasoning,”</span> <em>arXiv preprint arXiv:2203.14465</em>, 2022, doi: <a href="https://doi.org/10.48550/arXiv.2203.14465">10.48550/arXiv.2203.14465</a>.</div>
+</div>
+<div id="ref-bubeck2023sparks" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[11] </div><div class="csl-right-inline">S. Bubeck, V. Chandrasekaran, R. Eldan, J. Gehrke, E. Horvitz, <em>et al.</em>, <span>“Sparks of artificial general intelligence: Early experiments with <span>GPT-4</span>,”</span> <em>arXiv preprint arXiv:2303.12712</em>, 2023, doi: <a href="https://doi.org/10.48550/arXiv.2303.12712">10.48550/arXiv.2303.12712</a>.</div>
+</div>
+<div id="ref-raschkaReasoningBook" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[12] </div><div class="csl-right-inline">S. Raschka, <span>“Build a reasoning model (from scratch).”</span> Manning Publications. Available: <a href="https://www.manning.com/books/build-a-reasoning-model-from-scratch">https://www.manning.com/books/build-a-reasoning-model-from-scratch</a></div>
+</div>
+<div id="ref-wang2022selfconsistency" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[13] </div><div class="csl-right-inline">X. Wang <em>et al.</em>, <span>“Self-consistency improves chain of thought reasoning in language models,”</span> <em>arXiv preprint arXiv:2203.11171</em>, 2022, doi: <a href="https://doi.org/10.48550/arXiv.2203.11171">10.48550/arXiv.2203.11171</a>.</div>
+</div>
+<div id="ref-lightman2023verify" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[14] </div><div class="csl-right-inline">H. Lightman <em>et al.</em>, <span>“Let’s verify step by step,”</span> <em>arXiv preprint arXiv:2305.20050</em>, 2023, doi: <a href="https://doi.org/10.48550/arXiv.2305.20050">10.48550/arXiv.2305.20050</a>.</div>
+</div>
+<div id="ref-rafailov2023dpo" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[15] </div><div class="csl-right-inline">R. Rafailov, A. Sharma, E. Mitchell, S. Ermon, C. D. Manning, and C. Finn, <span>“Direct preference optimization: Your language model is secretly a reward model,”</span> <em>arXiv preprint arXiv:2305.18290</em>, 2023, doi: <a href="https://doi.org/10.48550/arXiv.2305.18290">10.48550/arXiv.2305.18290</a>.</div>
+</div>
+<div id="ref-shao2024deepseekmath" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[16] </div><div class="csl-right-inline">Z. Shao <em>et al.</em>, <span>“<span>DeepSeekMath</span>: Pushing the limits of mathematical reasoning in open language models,”</span> <em>arXiv preprint arXiv:2402.03300</em>, 2024, doi: <a href="https://doi.org/10.48550/arXiv.2402.03300">10.48550/arXiv.2402.03300</a>.</div>
+</div>
+<div id="ref-deepseek2025r1" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[17] </div><div class="csl-right-inline">DeepSeek-AI, <span>“<span>DeepSeek-R1</span>: Incentivizing reasoning capability in <span>LLMs</span> via reinforcement learning,”</span> <em>arXiv preprint arXiv:2501.12948</em>, 2025, doi: <a href="https://doi.org/10.48550/arXiv.2501.12948">10.48550/arXiv.2501.12948</a>.</div>
+</div>
+<div id="ref-openai2024o1" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[18] </div><div class="csl-right-inline">OpenAI, <span>“Learning to reason with <span>LLMs</span>.”</span> 2024. Available: <a href="https://openai.com/index/learning-to-reason-with-llms/">https://openai.com/index/learning-to-reason-with-llms/</a></div>
+</div>
+<div id="ref-openai2026astra" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[19] </div><div class="csl-right-inline">OpenAI, <span>“Introducing <span>GPT-6.3 Astra</span>.”</span> 2026. Available: <a href="https://openai.com/index/introducing-gpt-6-3-astra/">https://openai.com/index/introducing-gpt-6-3-astra/</a></div>
+</div>
+<div id="ref-anthropic2026claude" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[20] </div><div class="csl-right-inline">Anthropic, <span>“Introducing claude opus 5.6 and claude sonnet 5.6.”</span> 2026. Available: <a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6">https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6</a></div>
+</div>
+<div id="ref-google2026argon" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[21] </div><div class="csl-right-inline">Google DeepMind, <span>“Gemini 4 argon model card.”</span> 2026. Available: <a href="https://deepmind.google/models/model-cards/gemini-4-argon/">https://deepmind.google/models/model-cards/gemini-4-argon/</a></div>
+</div>
+<div id="ref-jacobs1991adaptive" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[22] </div><div class="csl-right-inline">R. A. Jacobs, M. I. Jordan, S. J. Nowlan, and G. E. Hinton, <span>“Adaptive mixtures of local experts,”</span> <em>Neural Computation</em>, vol. 3, no. 1, pp. 79–87, 1991, doi: <a href="https://doi.org/10.1162/neco.1991.3.1.79">10.1162/neco.1991.3.1.79</a>.</div>
+</div>
+<div id="ref-qwen2025qwen3" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[23] </div><div class="csl-right-inline">A. Yang <em>et al.</em>, <span>“<span>Qwen3</span> technical report,”</span> <em>arXiv preprint arXiv:2505.09388</em>, 2025, Available: <a href="https://arxiv.org/abs/2505.09388">https://arxiv.org/abs/2505.09388</a></div>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/rickrejeleene\.me\/Tamil\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
