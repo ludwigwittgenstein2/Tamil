@@ -1,0 +1,23 @@
+{
+  "teacher": "gpt-oss:20b",
+  "student": "mlx-community/Qwen3-0.6B-4bit",
+  "teacher_attempted": 20,
+  "teacher_accepted": 19,
+  "student_train_examples": 16,
+  "student_validation_examples": 3,
+  "training_iterations": 60,
+  "student_thinking": false,
+  "student_max_tokens": 512,
+  "before": {
+    "total": 8,
+    "correct": 0,
+    "parseable": 3,
+    "errors": 0
+  },
+  "after": {
+    "total": 8,
+    "correct": 1,
+    "parseable": 8,
+    "errors": 0
+  }
+}
