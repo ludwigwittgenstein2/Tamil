@@ -1,0 +1,55 @@
+/* Article table styling */
+
+#quarto-document-content table.table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #c6c8bc;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 0.98em;
+    line-height: 1.6;
+}
+
+/* Olive-green header */
+
+#quarto-document-content table.table thead th {
+    background-color: #434f40;
+    color: #faf9f2;
+    padding: 16px 20px;
+    font-weight: 500;
+    border: none;
+}
+
+/* Body cells */
+
+#quarto-document-content table.table tbody td {
+    padding: 16px 20px;
+    vertical-align: middle;
+    color: #353a34;
+    border-bottom: 1px solid #d5d8ce;
+    box-shadow: none;
+}
+
+/* Alternating row colors */
+
+#quarto-document-content table.table tbody tr:nth-child(odd) td {
+    background-color: #f5f4ec;
+}
+
+#quarto-document-content table.table tbody tr:nth-child(even) td {
+    background-color: #ebece5;
+}
+
+/* First column */
+
+#quarto-document-content table.table tbody td:first-child {
+    color: #354937;
+    font-weight: 500;
+}
+
+/* Hover effect */
+
+#quarto-document-content table.table tbody tr:hover td {
+    background-color: #dfe6d8;
+}

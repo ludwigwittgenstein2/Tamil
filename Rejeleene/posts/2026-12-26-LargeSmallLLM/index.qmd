@@ -1,0 +1,1288 @@
+---
+title: "Can Knowledge Distillation Teach Small Language Models to Reason?"
+subtitle: "Reasoning Transfer from GPT-OSS-20B to Qwen3-4B and GPT-2 through Knowledge Distillation and Symbolic Supervision"
+author: "Rick Rejeleene"
+date: "2026-12-26"
+date-format: "MMMM D, YYYY"
+description: We test knowledge distillation, LoRA, Logit matching, and Socratic supervision on GPT-2 and Qwen3-4B using logic puzzles.
+categories:
+  - Machine Learning
+  - Artificial Intelligence
+  - Large Language Models
+  - Small Language Models
+  - Knowledge Distillation
+  - LLM Post-Training
+  - Fine-Tuning
+  - Low-Rank Adaptation
+  - Transformers
+  - Reasoning
+  - Symbolic AI
+  - Natural Language Processing
+  - Tutorial
+
+lang: en
+bibliography: references.bib
+csl: ieee.csl
+format:
+  html:
+    css: article.css
+    page-layout: article
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    toc-expand: 1
+    toc-location: left
+    number-sections: true
+    number-depth: 2
+    smooth-scroll: true
+    link-external-newwindow: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-copy: true
+    code-overflow: scroll
+    code-fold: false
+    html-math-method: mathjax
+---
+
+# Introduction
+
+Can a Large Language model with 20 billion parameters teach a much smaller language model with just 124 million parameters how
+to reason?
+
+In the earlier posts, I have been conducting a series of experiments to understand how artificial neural networks learn, how computational resources influence learning, and whether language models can acquire reasoning capabilities. These experiments yielded several surprising findings. 
+
+One of the surprising findings from my previous experiment was that GPT-2 [@radford2019language] learned the expected answer format after supervised fine-tuning but repeated the same answer across all 20 validation puzzles, solving none correctly. Self-training, DPO, and GRPO-style training yielded no reliable evidence of improved reasoning.
+
+I investigated three related questions, 
+
+- **[Can a Microcontroller Learn?](../2026-12-20-MicroControllerML/)** I implemented neural networks from scratch using MicroPython
+  on a Pimoroni Explorer RP2350 microcontroller. A neural network with just 105 trainable parameters learned complex nonlinear decision boundaries, achieving a test accuracy of 96.88% on the spiral classification problem.
+
+- **[Training a Transformer Model from Scratch on a Microcontroller](../2026-12-20-Teensy/)**
+  I implemented a Transformer architecture from scratch in C++ and trained it directly on a Teensy 4.1 microcontroller.
+  The experiment demonstrated that even a computationally constrained microcontroller could train a small Transformer
+  to learn statistical patterns in natural language.
+
+- **[Can a Language Model Teach Itself to Reason?](../2026-12-23-ReasoningLLM/)**
+  I investigated whether small language models could improve their logical reasoning capabilities by learning from feedback on their own answers. I experimented with supervised fine-tuning (SFT), correctness-filtered self-training, Direct Preference Optimization (DPO), and a Group Relative Policy Optimization (GRPO)-style approach. 
+  
+Although supervised fine-tuning improved Qwen3-4B's[@yang2025qwen3] performance on unseen logic puzzles relative to a fixed-answer baseline, the subsequent feedback-based methods did not improve its overall accuracy beyond supervised fine-tuning. GPT-2[@radford2019language] also struggled to demonstrate reliable reasoning improvements. I surmised it might be due to larger dataset, higher compute power or even larger models. 
+
+So, I decided to test out using a larger model in this experiment. If a small language model struggles to improve its reasoning capabilities by learning from its own answers, could it learn more effectively from a Larger and more capable language model?
+
+This is where a machine learning technique known as **knowledge distillation** becomes particularly interesting.
+
+Knowledge distillation involves transferring knowledge from a larger or more capable model, commonly referred to as the *teacher model*, to a smaller model, referred to as the *student model*. But what exactly is being transferred? Is the student learning the correct answers, the statistical patterns underlying those answers, or the reasoning procedure required to derive them?
+
+In this article, I investigate these using GPT-OSS-20B [@openai2025gptoss] as a teacher model and GPT-2(124M)[@radford2019language] and Qwen3-4B[@yang2025qwen3] as student models. I also investigate whether a mathematical solver can provide structured reasoning supervision without requiring a large language model.
+
+I experiment with several machine learning techniques as
+
+- Black-box knowledge distillation
+- White-box knowledge distillation using logit matching
+- Rationale-based knowledge distillation
+- Symbolic supervision
+- Corrupted supervision
+- Error detection and correction
+- Socratic knowledge distillation
+
+I wanted to investigate whether providing a smaller language model with the correct answers alone would be sufficient,
+or whether teaching it the intermediate reasoning steps would improve its ability to solve unfamiliar problems.
+
+I also deliberately introduced errors into the intermediate supervision to investigate whether the correctness of the
+reasoning process mattered. In a separate experiment, I trained GPT-2 [@radford2019language] to identify and correct logical mistakes.
+
+Finally, inspired by the Socratic method of teaching, I generated 1,000 mathematically verified puzzles containing
+structured subquestions and intermediate deductions to investigate whether GPT-2 could generalize its learning to more complex problems.
+
+Throughout these experiments, I was particularly interested in a fundamental question about machine learning and artificial intelligence.
+
+**When a neural network learns to produce an answer, has it also learned how to derive that answer?**
+
+All experiments were conducted locally on a MacBook Pro equipped with an Apple M3 Max processor, without renting cloud GPUs.
+
+These observations led me to four questions
+
+1. Can larger language models transfer reasoning capabilities to smaller models?
+2. Does training on final answers alone impair existing reasoning performance?
+3. Does the correctness of intermediate reasoning supervision matter?
+4. Can smaller models improve their reasoning by learning to detect and correct mistakes?
+
+To investigate these questions, I conducted a series of experiments using knowledge distillation, symbolic supervision, and mathematically verified logical reasoning puzzles.
+
+# Knowledge Distillation
+
+Imagine, Geoffrey Hinton teaching his student Ilya Sutskever how to solve a complex problem. 
+Geoffrey could provide the final answer, demonstrate intermediate mathematical steps, explain why
+certain solutions are incorrect, or guide the student through a series of simpler questions.
+
+So, Each approach provides a different form of supervision, Can we apply similar teaching strategies to artificial neural
+networks?
+
+Indeed, Knowledge distillation (KD) is a machine learning technique popularized by Geoffrey Hinton himself[@hinton2015distilling].
+The original motivation was model compression. A computationally expensive model, or an ensemble of models, could be used to
+train a smaller neural network that approximates its predictive behavior while requiring fewer computational resources during
+inference. Our experiment is inspired by, Distilling Step-by-Step[@hsieh2023distilling]. It's is a framework that uses rationales generated by large language models as additional supervision to train smaller models through multitask learning [@hsieh2023distilling].
+
+With emergence of large language models (LLMs), knowledge distillation has also become a technique for transferring
+capabilities such as instruction following, mathematical problem-solving, code generation, and logical reasoning.
+
+## Teacher and Student Model 
+
+
+In a typical knowledge distillation framework, two neural
+networks are involved.
+
+- Teacher model: A larger or more capable neural network that
+  provides supervision through predictions, probability
+  distributions, or explanations.
+
+- Student model: A smaller neural network trained to approximate
+  selected aspects of the teacher's behavior.
+
+For this investigation, I selected the three language models
+shown in @tbl-models.
+
+| Language model | Parameters | Role |
+|:---------------|-----------:|:--------|
+| GPT-OSS-20B | 20 billion | Teacher |
+| Qwen3-4B | 4 billion | Student |
+| GPT-2 Small | 124 million | Student |
+
+: Teacher and student language models used in this investigation. {#tbl-models}
+
+Based on nominal parameter counts, GPT-OSS-20B[@openai2025gptoss] is approximately five times the size of Qwen3-4B and 161 times the size of GPT-2.
+Can a student model with less than 1% of the teacher's parameters acquire its logical reasoning capabilities?
+
+**How does it work?**
+
+Consider a logical reasoning problem with two possible answers.
+Suppose the teacher and student models produce the hypothetical
+probability distributions shown in @tbl-probabilities.
+
+| Possible answer | Teacher probability | Student probability |
+|:----------------|--------------------:|--------------------:|
+| Knight (1) | 95% | 40% |
+| Knave (0) | 5% | 60% |
+
+: Hypothetical probability distributions produced by the teacher and student models. {#tbl-probabilities}
+
+In conventional supervised learning, the student might receive a single correct label, `Knight (1)`.
+
+In knowledge distillation, the student can also learn from the teacher's probability distribution, which provides
+additional information about the teacher's relative preference for each possible answer.
+
+These probability distributions are commonly referred to as *soft targets*, while discrete correct labels are referred to
+as *hard targets*.
+
+During training, the student's parameters are updated to reduce the discrepancy between its predictions and the supervision
+provided by the teacher.
+
+**Types of Knowledge Distillation**
+
+Depending on the information available from the teacher,
+different forms of knowledge transfer can be implemented.
+@tbl-supervision summarizes the techniques investigated
+in this article.
+
+| Technique | Source | Supervision |
+|:----------|:-------|:------------|
+| Black-box distillation | GPT-OSS-20B | Verified final answers |
+| White-box distillation | GPT-OSS-20B | Logits and probability distributions |
+| Rationale-based distillation | GPT-OSS-20B | Explanations and intermediate reasoning |
+| Symbolic supervision | Mathematical solver | Logical constraints and deductions |
+| Corrupted supervision | Mathematical solver | Deliberately incorrect intermediate reasoning with correct final answers |
+| Error-correction training | Mathematical solver | Correct and incorrect proposed equations |
+| Socratic supervision | Mathematical solver | Structured subquestions and intermediate answers |
+
+: Knowledge distillation and supervision techniques evaluated in this investigation. {#tbl-supervision}
+
+The first three techniques obtain supervision from a larger language model. The remaining three explore alternative forms
+of supervision generated programmatically using a mathematical solver.
+
+This distinction allows us to investigate whether mathematically verified supervision can provide some of the benefits of a
+larger teacher model.
+
+# The Math Behind Knowledge Distillation
+
+How does a smaller neural network learn from the predictions of a larger neural network?
+To understand this, we need to examine four mathematical concepts, logits, the softmax function, temperature scaling,
+and the loss functions used during knowledge distillation.
+
+## Logits and the Softmax Function
+
+When a neural network makes a prediction, its final layer produces a set of numerical scores known as logits. These
+scores represent the model's relative preference for each possible output.
+
+Consider a Knights and Knaves puzzle in which the model must determine whether a particular individual is a knight or a
+knave. Suppose the teacher and student models produce the following hypothetical logits.
+
+| Prediction | Teacher logits | Student logits |
+|:-----------|---------------:|---------------:|
+| Knight (1) | 4.0 | 1.0 |
+| Knave (0) | 1.0 | 2.0 |
+
+: Hypothetical logits generated by the teacher and student models. {#tbl-logits}
+
+Logits can take any real value and do not necessarily sum to one. To convert them into probabilities, I apply the softmax function.
+$$
+P(y=i \mid x) =
+\frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}
+$$ {#eq-softmax}
+
+Where:<br>
+- $z_i$ is the logit associated with the $i$-th output<br>
+- $K$ is the number of possible outputs<br>
+- $x$ represents the input<br>
+- $P(y=i \mid x)$ is the predicted probability of output $i$<br>
+
+For the teacher model, the probability of predicting a knight
+is
+
+$$
+P(\text{Knight}) =
+\frac{e^4}{e^4+e^1}
+= 0.9526
+$$
+
+Similarly, for the student model,
+
+$$
+P(\text{Knight}) =
+\frac{e^1}{e^1+e^2}
+= 0.2689
+$$
+
+Applying the softmax function to both models produces the
+probability distributions shown in @tbl-softmax.
+
+| Prediction | Teacher probability | Student probability |
+|:-----------|--------------------:|--------------------:|
+| Knight (1) | 95.26% | 26.89% |
+| Knave (0) | 4.74% | 73.11% |
+
+: Probability distributions obtained using the softmax function. {#tbl-softmax}
+
+The teacher favors the knight assignment, whereas the student favors the knave assignment. During knowledge distillation,
+I attempt to reduce this disagreement by updating the student's trainable parameters.
+
+## Temperature Scaling
+
+One of the important concepts introduced in knowledge
+distillation is temperature scaling [@hinton2015distilling].
+
+A temperature parameter $T$ is introduced into the softmax
+function to control the sharpness of the resulting probability
+distribution.
+
+$$
+P_i(T) =
+\frac{\exp(z_i/T)}
+{\sum_{j=1}^{K}\exp(z_j/T)}
+$$ {#eq-temperature}
+
+When $T=1$, I obtain the conventional softmax function. Increasing the temperature produces a softer probability
+distribution, while decreasing it produces a sharper distribution.
+
+Consider the same teacher logits, $[4,1]$, at different temperatures.
+
+| Temperature | Knight | Knave |
+|------------:|-------:|------:|
+| 0.5 | 99.75% | 0.25% |
+| 1.0 | 95.26% | 4.74% |
+| 2.0 | 81.76% | 18.24% |
+| 5.0 | 64.57% | 35.43% |
+| 10.0 | 57.44% | 42.56% |
+
+: Effect of temperature scaling on the teacher's probability distribution. {#tbl-temperature}
+
+A higher temperature makes the relative preferences among
+alternative predictions more visible. These softer targets
+can provide additional information during student training.
+
+In my white-box knowledge distillation experiments, I used
+a temperature of $T=2$.
+
+## Cross-Entropy Loss
+
+During conventional supervised fine-tuning, the student learns from the correct answer supplied in the training
+dataset. Suppose the correct answer is Knight (1). The corresponding target distribution, using the order Knight and Knave is
+
+$$
+y = [1,0]
+$$
+
+The student's predicted probability distribution is
+
+$$
+p_S = [0.2689,0.7311]
+$$
+
+The cross-entropy loss is defined as
+
+$$
+\mathcal{L}_{CE}
+=
+-\sum_{i=1}^{K} y_i \log p_S(i)
+$$ {#eq-crossentropy}
+
+Substituting the above values,
+
+$$
+\mathcal{L}_{CE}
+=
+-\log(0.2689)
+\approx 1.313
+$$
+
+As the student assigns a higher probability to the correct answer, the cross-entropy loss decreases.
+For language models, this calculation is performed across the supervised target tokens in the generated sequence.
+
+## Kullback-Leibler Divergence
+
+How do we measure the difference between the probability distributions generated by the teacher and student models?
+One approach is to use the Kullback-Leibler divergence commonly referred to as KL divergence.
+
+$$
+D_{KL}(p_T \parallel p_S)
+=
+\sum_{i=1}^{K}
+p_T(i)
+\log\left(\frac{p_T(i)}{p_S(i)}\right)
+$$ {#eq-kl}
+
+Where $p_T$ represents the teacher's probability distribution
+and $p_S$ represents the student's probability distribution.
+
+For our earlier example, at $T=1$,
+
+$$
+p_T = [0.9526,0.0474]
+$$
+
+$$
+p_S = [0.2689,0.7311]
+$$
+
+The KL divergence is approximately
+
+$$
+D_{KL}(p_T \parallel p_S) \approx 1.075
+$$
+
+When the two probability distributions are identical, the KL divergence is zero.
+Minimizing this divergence encourages the student to reproduce the teacher's relative preferences among the possible outputs.
+
+## Knowledge Distillation Loss Function
+
+In our white-box experiment, the student learns from two sources of supervision.
+
+1. The mathematically verified correct answer.
+2. The probability distribution generated by the teacher.
+
+We combine these objectives using a weighted loss function.
+
+$$
+\mathcal{L}_{KD}
+=
+(1-\alpha)\mathcal{L}_{CE}
++
+\alpha T^2
+D_{KL}
+\left(
+p_T^{(T)} \parallel p_S^{(T)}
+\right)
+$$ {#eq-distillation}
+
+Here, $\alpha$ controls the relative contribution of the distillation objective, and $T^2$ compensates for the change
+in gradient magnitude introduced by temperature scaling.
+
+For this experiment, I used the following configuration.
+
+| Hyperparameter | Value |
+|:---------------|------:|
+| Temperature ($T$) | 2.0 |
+| Distillation weight ($\alpha$) | 0.5 |
+| Cross-entropy weight | 0.5 |
+| Temperature correction ($T^2$) | 4.0 |
+
+: Hyperparameters used for white-box knowledge distillation. {#tbl-kd-parameters}
+
+An important implementation detail is that GPT-OSS-20B and GPT-2[@radford2019language] use different tokenizers and vocabularies. Directly
+comparing their complete vocabulary distributions would therefore require an additional alignment mechanism.
+
+To address this, I restricted the distillation objective to the two possible role assignments, Knight (1) and Knave (0), at each answer position, conditioned on the preceding correct answer digits. This allowed me to investigate whether transferring the teacher's relative preferences for individual role assignments could improve the student's logical reasoning performance.
+
+# Experiment Configuration and Dataset
+
+I conducted all experiments locally on my MacBook Pro using the hardware and software configuration shown in @tbl-hardware.
+
+| Component | Configuration |
+|:----------|:--------------|
+| Hardware | MacBook Pro |
+| Processor | Apple M3 Max |
+| GPU acceleration | Apple Metal Performance Shaders (MPS) |
+| Programming language | Python 3.12 |
+| Deep learning framework | PyTorch |
+| Model implementation | Hugging Face Transformers |
+| Parameter-efficient fine-tuning | PEFT and LoRA[@hu2022lora]|
+| Teacher inference | Ollama and llama-cpp-python |
+| Mathematical solver | Python |
+| Optimizer | AdamW |
+| Random seed | 42 |
+
+: Hardware and software configuration used in the experiments. {#tbl-hardware}
+
+
+I reused the Knights and Knaves logical reasoning problem introduced in my [previous article](../2026-12-23-ReasoningLLM/).
+
+In these puzzles, knights always tell the truth, whereas knaves always lie. The objective is to determine the identity
+of each individual based on their statements.
+
+Consider the following example from the evaluation dataset.
+
+> A says B is a knight.
+>
+> B says B and C are of the same kind.
+>
+> C says A is a knave.
+
+Representing a knight as 1 and a knave as 0, the correct solution is `0 0 1`.
+
+The advantage of using such puzzles is that their solutions can be independently verified using Boolean logic. The following simplified Python example demonstrates how the solution can be obtained computationally.
+
+```python
+from itertools import product
+
+for A, B, C in product([0, 1], repeat=3):
+
+    statement_A = A == B
+    statement_B = B == int(B == C)
+    statement_C = C == (1 - A)
+
+    if statement_A and statement_B and statement_C:
+        print(A, B, C)
+```
+
+Output:
+
+```text
+0 0 1
+```
+
+I programmatically generated puzzles and retained those with a unique mathematical solution.
+
+As the number of individuals increases, the number of possible assignments grows exponentially.
+
+$$
+N = 2^n
+$$
+
+Here, $n$ represents the number of individuals in a puzzle.
+
+| Individuals | Possible assignments | Random-guess accuracy |
+|------------:|---------------------:|----------------------:|
+| 3 | 8 | 12.50% |
+| 4 | 16 | 6.25% |
+| 5 | 32 | 3.13% |
+| 6 | 64 | 1.56% |
+| 7 | 128 | 0.78% |
+
+: Number of possible assignments and expected exact-match accuracy under uniform random guessing. {#tbl-puzzle-complexity}
+
+A prediction was considered correct only when every individual was assigned the correct identity.
+
+# Experiment 1: Can GPT-OSS-20B Teach Qwen3-4B?
+
+I began by investigating whether a 20-billion-parameter language model could improve the logical reasoning
+performance of a 4-billion-parameter language model.
+
+**Training Configuration**
+
+I generated 39 logical reasoning puzzles, of which 24 were allocated to training and 15 to evaluation.
+
+**GPT-OSS-20B correctly solved 23 of the 24 training puzzles.** After applying the additional response-length and eligibility criteria, 16 training examples remained for the matched fine-tuning conditions.
+
+| Hyperparameter | Configuration |
+|:---------------|:--------------|
+| Teacher | GPT-OSS-20B |
+| Student | Qwen3-4B |
+| Eligible training examples | 16 |
+| Evaluation puzzles | 15 |
+| Training epochs | 2 |
+| Effective batch size | 4 |
+| LoRA rank | 8 |
+| LoRA alpha | 16 |
+| Evaluation generation limit | 2,048 tokens |
+| Numerical precision | BF16 |
+| Random seed | 42 |
+
+: Training and evaluation configuration for Qwen3-4B. {#tbl-qwen-config}
+
+I used Low-Rank Adaptation (LoRA) [@hu2022lora] to fine-tune the student model while keeping its original pretrained weights frozen. LoRA introduces smaller trainable matrices into selected layers of the neural network, reducing the number of parameters that need to be updated during training.
+
+## Supervision Strategies
+
+I evaluated five experimental conditions using the same 15 evaluation puzzles.
+
+| Condition | Training supervision |
+|:----------|:---------------------|
+| Baseline | Original model without additional fine-tuning |
+| Answer-only | Correct final answers |
+| Symbolic | Solver-generated intermediate supervision |
+| Teacher | GPT-OSS-20B explanations and verified answers |
+| Corrupted | Deliberately altered intermediate symbolic supervision |
+
+: Supervision strategies evaluated using Qwen3-4B. {#tbl-qwen-methods}
+
+The corrupted condition was introduced as a control to investigate whether the correctness of intermediate
+supervision influenced the student's performance.
+
+## Implementation
+
+The following commands were used to generate teacher responses, fine-tune the student, and evaluate its predictions.
+
+```bash
+python study.py teach
+
+python study.py run --model qwen
+
+python reevaluate_qwen.py
+
+python rescore.py
+```
+
+During the initial evaluation, I encountered two problems.
+Several generated responses exceeded the original token
+limit, and the answer extraction function rejected some
+correctly formatted Markdown responses.
+
+For example, the model produced the following answer.
+
+::: {style="color: red; background: #f6f8fa; padding: 0.75em; border-radius: 4px; font-family: monospace;"}
+**ANSWER: 0 0 1**
+:::
+
+Although the prediction was correct, the original parser failed to extract it. I subsequently increased the generation limit to 2,048 tokens and corrected the answer extraction procedure. The following results are based on the rescored predictions.
+
+## Results
+
+| Supervision | 3–4 people | 5–7 people | Overall accuracy |
+|:------------|-----------:|-----------:|-----------------:|
+| GPT-OSS-20B teacher | 6/6 | 7/9 | 86.67% |
+| Qwen3-4B baseline | 6/6 | 5/9 | 73.33% |
+| Answer-only | 1/6 | 0/9 | 6.67% |
+| Symbolic | 3/6 | 5/9 | 53.33% |
+| Teacher supervision | 5/6 | 6/9 | 73.33% |
+| Corrupted supervision | 6/6 | 6/9 | 80.00% |
+
+: Exact-match accuracy of GPT-OSS-20B and Qwen3-4B under different supervision strategies. {#tbl-qwen-results}
+
+One of the most surprising findings was that answer-only fine-tuning reduced Qwen3-4B's accuracy from 73.33% to
+6.67%, a decrease of 66.67 percentage points. The model produced valid answer formats for all 15 puzzles, yet correctly solved only one.
+
+Teacher supervision produced a different outcome. Qwen3-4B[@yang2025qwen3] correctly solved three previously missed puzzles while
+losing three previously correct solutions. Its overall accuracy remained unchanged. The corrupted supervision condition achieved the highest observed student accuracy, correctly solving 12 of the 15 puzzles.
+
+## Statistical Analysis
+
+Since each model was evaluated on the same puzzles, I used a two-sided exact McNemar test to compare paired predictions
+and applied Holm's correction across all ten pairwise comparisons.
+
+| Supervision vs. baseline | Gained | Lost | Exact p | Adjusted p |
+|:-------------------------|-------:|-----:|--------:|-----------:|
+| Answer-only | 0 | 10 | 0.00195 | 0.01758 |
+| Symbolic | 2 | 5 | 0.45312 | 1.00000 |
+| Teacher | 3 | 3 | 1.00000 | 1.00000 |
+| Corrupted | 3 | 2 | 1.00000 | 1.00000 |
+
+: Paired statistical comparisons against the original Qwen3-4B model. {#tbl-qwen-statistics}
+
+Only the decline associated with answer-only supervision remained statistically significant after correction for
+multiple comparisons. The results suggest that answer-only fine-tuning can substantially alter an existing language model's
+problem-solving behavior. Whether the underlying reasoning capability was lost or became less accessible under the
+evaluation conditions remains an open question.
+
+Given the small evaluation dataset, these findings should be interpreted as exploratory. This led me to investigate whether knowledge distillation could benefit a considerably smaller language model with limited initial reasoning performance.
+
+
+# Experiment 2: Can GPT-OSS-20B Teach GPT-2?
+
+Having evaluated Qwen3-4B[@yang2025qwen3], I wanted to investigate whether knowledge distillation could transfer logical reasoning
+capabilities to a considerably smaller language model.
+
+For this experiment, I selected GPT-2 Small[@radford2019language], a Transformer model with approximately 124 million parameters, representing
+less than 1% of the nominal parameter count of GPT-OSS-20B.
+
+Unlike Qwen3-4B[@yang2025qwen3], GPT-2[@radford2019language] demonstrated very limited reasoning performance in my previous experiments. This made it an interesting candidate for investigating whether knowledge distillation could help a smaller model acquire new capabilities.
+
+**Configuration**
+
+I initially conducted a pilot experiment using 23 verified training examples and 15 evaluation puzzles. Subsequently,
+I increased the dataset to 100 training examples, 100 validation examples, and 500 evaluation puzzles.
+
+| Hyperparameter | Configuration |
+|:---------------|:--------------|
+| Teacher model | GPT-OSS-20B |
+| Student model | GPT-2 Small |
+| Student parameters | 124 million |
+| Training examples | 100 |
+| Validation examples | 100 |
+| Evaluation puzzles | 500 |
+| Training epochs | 3 |
+| Batch size | 8 |
+| Learning rate | 0.0002 |
+| Optimizer | AdamW |
+| LoRA rank | 8 |
+| LoRA alpha | 16 |
+| Distillation temperature | 2.0 |
+| Generation limit | 24 tokens |
+| Numerical precision (student) | FP32 |
+| Random seed | 42 |
+
+: Training configuration for GPT-2 knowledge distillation. {#tbl-gpt2-config}
+
+The evaluation dataset contained puzzles of varying complexity, as shown in @tbl-gpt2-dataset.
+
+| Individuals | Evaluation puzzles | Possible assignments |
+|------------:|-------------------:|---------------------:|
+| 3 | 40 | 8 |
+| 4 | 160 | 16 |
+| 5 | 100 | 32 |
+| 6 | 100 | 64 |
+| 7 | 100 | 128 |
+| Total | 500 | |
+
+: Distribution of evaluation puzzles by problem size. {#tbl-gpt2-dataset}
+
+The 300 puzzles involving five to seven individuals allowed me to investigate whether the student could generalize to larger problems than those encountered during training.
+
+## Fine-Tuning GPT-2 with LoRA
+
+Instead of updating all 124 million parameters, I used Low-Rank Adaptation (LoRA) to introduce trainable matrices
+into GPT-2's attention layers[@radford2019language]. The following simplified implementation illustrates the adapter configuration.
+
+```python
+from transformers import AutoModelForCausalLM
+from peft import LoraConfig, get_peft_model
+
+model = AutoModelForCausalLM.from_pretrained("gpt2")
+
+config = LoraConfig(
+    r=8,
+    lora_alpha=16,
+    target_modules=["c_attn"],
+    task_type="CAUSAL_LM"
+)
+
+model = get_peft_model(model, config)
+
+model.print_trainable_parameters()
+```
+
+GPT-2 Small contains 12 Transformer layers with a hidden dimension of 768. Each combined attention projection maps
+768 input dimensions to 2,304 output dimensions.
+
+The number of trainable LoRA parameters is therefore
+
+$$
+N_{\text{LoRA}} = 12 \times 8 \times (768 + 2304)
+$$
+
+$$
+N_{\text{LoRA}} = 294,912
+$$
+
+Approximately 0.24% of the model's parameters were trainable during fine-tuning.
+I evaluated four knowledge distillation strategies using fresh adapters initialized from the same pretrained model.
+
+## Black-Box Knowledge Distillation
+
+In black-box distillation, the student learns from the responses generated by the teacher model.
+I used GPT-OSS-20B[@openai2025gptoss] to generate solutions to the logical reasoning puzzles and independently verified the answers
+using the mathematical solver.
+
+Only examples with correct teacher answers were retained. The following pseudocode illustrates the dataset generation
+procedure.
+
+```python
+training_data = []
+
+for puzzle in puzzles:
+
+    teacher_answer = ask_teacher(puzzle)
+    correct_answer = solve(puzzle)
+
+    if teacher_answer == correct_answer:
+
+        training_data.append({
+            "input": puzzle,
+            "target": teacher_answer
+        })
+```
+
+The student was subsequently trained using cross-entropy loss.
+
+```python
+outputs = model(
+    input_ids=input_ids,
+    attention_mask=attention_mask,
+    labels=labels
+)
+
+loss = outputs.loss
+
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+```
+
+The input prompt tokens were excluded from the supervised loss so that the model learned to predict the target response.
+
+Since the teacher's final answers were mathematically verified, the retained answer labels were equivalent to those obtainable
+directly from the symbolic solver.
+
+## Rationale-Based Knowledge Distillation
+
+Would GPT-2 perform better if the teacher also explained how it arrived at the answer?
+
+In this condition, I supplied GPT-2 with both verified final answers and explanations generated by GPT-OSS-20B[@openai2025gptoss].
+The student was trained using two related objectives.
+
+- Predict the correct final answer.
+- Generate the teacher-provided explanation.
+
+The combined objective was
+
+$$
+\mathcal{L}_{R}
+=
+0.5\mathcal{L}_{answer}
++
+0.5\mathcal{L}_{rationale}
+$$ {#eq-rationale}
+
+A simplified PyTorch implementation is shown below.
+
+```python
+answer_loss = model(**answer_batch).loss
+
+rationale_loss = model(**rationale_batch).loss
+
+loss = (
+    0.5 * answer_loss
+    + 0.5 * rationale_loss
+)
+
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+```
+
+This multitask learning approach allows the student to receive supervision from both the final solution and the
+teacher's explanation.
+
+Although the final answers were independently verified, the correctness of every intermediate reasoning statement
+in the teacher-generated explanations was not established.
+
+## White-Box Knowledge Distillation
+
+For white-box distillation, I required access to the teacher's raw output logits.
+
+I downloaded the MXFP4-quantized GPT-OSS-20B model[@openai2025gptoss] in GGUF format and loaded it locally using `llama-cpp-python` with
+Apple Metal acceleration.
+
+```bash
+CMAKE_ARGS="-DGGML_METAL=on" \
+python -m pip install llama-cpp-python
+```
+
+The following example illustrates how the teacher model was loaded.
+
+```python
+from llama_cpp import Llama
+
+teacher = Llama(
+    model_path="models/gpt-oss-20b-MXFP4.gguf",
+    n_gpu_layers=-1,
+    logits_all=True
+)
+```
+
+Since GPT-OSS-20B and GPT-2 use different tokenizers, I extracted the teacher's logits corresponding to the two
+possible role assignments, Knight (1) and Knave (0). These logits were cached locally and reused during student training, avoiding repeated teacher inference across epochs.
+
+I implemented the distillation objective discussed in @eq-distillation using PyTorch.
+
+```python
+import torch.nn.functional as F
+
+temperature = 2.0
+alpha = 0.5
+
+teacher_probs = F.softmax(
+    teacher_logits / temperature,
+    dim=-1
+)
+
+student_log_probs = F.log_softmax(
+    student_logits / temperature,
+    dim=-1
+)
+
+kd_loss = F.kl_div(
+    student_log_probs,
+    teacher_probs,
+    reduction="batchmean"
+) * temperature**2
+
+loss = (
+    (1 - alpha) * answer_loss
+    + alpha * kd_loss
+)
+
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+```
+
+In this simplified example, the teacher and student logit tensors contain one row per supervised role prediction and
+two columns representing the possible role assignments. The student learns simultaneously from the verified answer and the teacher's probability distribution.
+
+## Combined Knowledge Distillation
+
+Finally, I investigated whether combining all three sources of supervision could improve GPT-2's reasoning performance.
+
+The combined objective incorporated verified answers, teacher-generated explanations, and teacher logits.
+
+$$
+\mathcal{L}_{combined}
+=
+0.5\mathcal{L}_{KD}
++
+0.5\mathcal{L}_{rationale}
+$$ {#eq-combined}
+
+The corresponding training objective can be implemented as follows.
+
+```python
+whitebox_loss = (
+    0.5 * answer_loss
+    + 0.5 * kd_loss
+)
+
+combined_loss = (
+    0.5 * whitebox_loss
+    + 0.5 * rationale_loss
+)
+
+optimizer.zero_grad()
+combined_loss.backward()
+optimizer.step()
+```
+
+The complete experiment was executed using the following
+command on macOS.
+
+```bash
+caffeinate -i python gpt2_scale.py \
+    --sizes 100 \
+    --out scale100
+```
+
+The training pipeline generated verified examples, extracted teacher logits, trained the four student adapters, selected
+checkpoints using validation answer loss, and evaluated each model on the same 500 puzzles.
+
+## Evaluation Methods
+
+One challenge in evaluating GPT-2 was distinguishing its ability to generate a correctly formatted answer from its
+ability to identify the correct solution.
+
+I therefore evaluated the model using two complementary methods.
+
+### Generated Answer Accuracy
+
+The model was provided with a puzzle and an answer prefix. It was allowed to generate up to 24 additional tokens using
+greedy decoding.
+
+```python
+outputs = model.generate(
+    input_ids=input_ids,
+    attention_mask=attention_mask,
+    max_new_tokens=24,
+    do_sample=False
+)
+```
+
+A prediction was considered correct only when the complete generated assignment matched the mathematically verified
+solution.
+
+### Candidate Ranking Accuracy
+
+What if GPT-2 could recognize the correct solution but struggled to generate it independently?
+
+To investigate this possibility, I enumerated every possible assignment and calculated its conditional log-likelihood
+under the student model.
+
+$$
+\hat{y}
+=
+\underset{y \in \{0,1\}^{n}}{\arg\max}
+\sum_{t=1}^{m}
+\log P_\theta(y_t \mid x,y_{<t})
+$$ {#eq-ranking}
+
+Here, $x$ represents the puzzle, $n$ represents the number of individuals, and $m$ represents the number of tokens in
+the encoded candidate answer.
+
+The following pseudocode illustrates this evaluation.
+
+```python
+from itertools import product
+
+candidates = product([0, 1], repeat=n)
+
+scores = {}
+
+for candidate in candidates:
+
+    scores[candidate] = calculate_log_likelihood(
+        model,
+        puzzle,
+        candidate
+    )
+
+prediction = max(scores, key=scores.get)
+```
+
+This evaluation removes the requirement to independently generate the expected answer format and measures whether
+the model assigns the highest likelihood to the correct candidate.
+
+## Results
+
+The results of the four knowledge distillation strategies are presented in @tbl-gpt2-distillation-results.
+
+| Method | Generated correct | Generated accuracy | Ranked correct | Ranked accuracy |
+|:-------|------------------:|-------------------:|---------------:|----------------:|
+| Original GPT-2 | 0/500 | 0.0% | 21/500 | 4.2% |
+| Black-box | 0/500 | 0.0% | 28/500 | 5.6% |
+| Rationale-based | 7/500 | 1.4% | 25/500 | 5.0% |
+| White-box | 0/500 | 0.0% | 21/500 | 4.2% |
+| Combined | 3/500 | 0.6% | 23/500 | 4.6% |
+| Uniform random guessing | — | — | 20.47 expected | 4.09% |
+
+: GPT-2 performance across knowledge distillation strategies on 500 evaluation puzzles. {#tbl-gpt2-distillation-results}
+
+Black-box distillation achieved the highest candidate ranking accuracy of 5.6%, while rationale-based distillation achieved
+the highest generated answer accuracy of 1.4%. White-box distillation produced the same aggregate ranking accuracy as the original GPT-2 model, despite providing additional information through the teacher's logits.
+
+Combining all three supervision objectives also failed to produce a clear advantage. Across the statistical comparisons performed in this experiment, none remained statistically significant after Holm correction for multiple comparisons.
+
+## Generalization to Larger Puzzles
+
+I was particularly interested in whether the student could solve puzzles involving more individuals than it encountered
+during training.
+
+| Method | Correctly ranked | Accuracy |
+|:-------|-----------------:|---------:|
+| Original GPT-2 | 6/300 | 2.00% |
+| Black-box | 7/300 | 2.33% |
+| Rationale-based | 7/300 | 2.33% |
+| White-box | 6/300 | 2.00% |
+| Combined | 5/300 | 1.67% |
+| Uniform random guessing | 5.47 expected | 1.82% |
+
+: Candidate ranking accuracy on unseen five-, six-, and seven-person puzzles. {#tbl-gpt2-generalization}
+
+The results remained close to the expected performance of uniform random guessing.
+Despite receiving supervision from a language model approximately 161 times its size, GPT-2 demonstrated little
+evidence of acquiring a reasoning procedure that generalized to larger logical problems under these experimental conditions.
+
+However, while examining the training logs, I noticed something particularly interesting. The validation loss
+had decreased considerably across all four knowledge distillation methods. If the model's predictions were improving during training, why was its reasoning accuracy still close to chance?
+
+
+# Experiment 3: Does Lower Loss Mean Better Reasoning?
+
+During knowledge distillation, I observed a substantial decrease in validation loss across all four training
+conditions. However, the improvement in logical reasoning accuracy was considerably smaller.
+
+To investigate this discrepancy, I compared the validation answer loss recorded after each training epoch with the
+corresponding candidate ranking accuracy.
+
+| Method | Epoch 1 | Epoch 2 | Epoch 3 | Loss reduction | Ranked accuracy |
+|:-------|--------:|--------:|--------:|---------------:|----------------:|
+| Black-box | 3.054 | 1.397 | 1.058 | 65.4% | 5.6% |
+| Rationale-based | 3.060 | 1.375 | 0.946 | 69.1% | 5.0% |
+| White-box | 3.121 | 1.524 | 1.119 | 64.2% | 4.2% |
+| Combined | 3.210 | 1.553 | 1.044 | 67.5% | 4.6% |
+
+: Validation answer loss across three training epochs and candidate ranking accuracy on 500 evaluation puzzles. {#tbl-validation-loss}
+
+The percentage reduction in validation loss was calculated as
+
+$$
+\text{Loss Reduction} =
+\frac{L_1-L_3}{L_1}\times 100
+$$
+
+Here, $L_1$ and $L_3$ represent the validation loss after the first and third training epochs, respectively.
+
+Rationale-based distillation achieved the largest reduction in validation loss (69.1%), yet its candidate ranking accuracy
+was only 5%, compared with an expected random-guessing accuracy of 4.09%.
+
+How could a neural network substantially reduce its prediction loss while demonstrating so little improvement in reasoning?
+
+Cross-entropy loss measures how much probability the model assigns to the correct target tokens. A model can reduce
+this loss by learning recurring answer patterns, token frequencies, and output structures without necessarily
+acquiring the logical relationships required to solve the underlying problem.
+
+This observation led me to investigate whether GPT-2 was learning to distinguish individual puzzles or repeatedly
+favoring similar answer patterns.
+
+# Experiment 4: Is GPT-2 Learning Recurring Answer Patterns?
+
+To understand why validation loss decreased substantially while reasoning accuracy remained close to chance, I
+investigated the diversity of GPT-2's predictions.
+
+If a model repeatedly selects the same answer for puzzles containing different logical statements, it may be relying
+on learned statistical preferences rather than evaluating the individual constraints.
+
+I calculated the frequency of the most commonly selected assignment for each puzzle size, a measure referred to here
+as the *mode share*.
+
+$$
+\text{Mode Share} =
+\frac{\max_y \text{Count}(y)}{N}\times 100
+$$
+
+Here, $N$ represents the total number of evaluated puzzles of a given size, and $\text{Count}(y)$ represents the
+frequency of a particular predicted assignment.
+
+## Results
+
+| Method | 3 people | 4 people | 5 people | 6 people | 7 people |
+|:-------|---------:|---------:|---------:|---------:|---------:|
+| Original GPT-2 | 100% | 100% | 100% | 100% | 100% |
+| Black-box | 80% | 87% | 67% | 64% | 100% |
+| Rationale-based | 88% | 93% | 73% | 68% | 100% |
+| White-box | 55% | 97% | 87% | 90% | 55% |
+| Combined | 78% | 91% | 64% | 71% | 83% |
+
+: Percentage of top-ranked predictions corresponding to the most frequently selected assignment for each puzzle size. {#tbl-prediction-diversity}
+
+The original GPT-2 model selected the same assignment for every puzzle within each size category, regardless of the
+differences in the logical statements. Although knowledge distillation increased prediction diversity, several models continued to exhibit strong
+preferences for recurring answers.
+
+For instance, both black-box and rationale-based distillation selected a single assignment across all 100 seven-person
+puzzles, despite the existence of 128 possible assignments.
+
+These findings provide a possible explanation for the discrepancy between decreasing validation loss and limited
+reasoning accuracy. GPT-2 appeared to develop strong statistical preferences for certain answer patterns.
+However, prediction frequency alone cannot establish the underlying mechanism responsible for this behavior.
+
+This led me to another question. Could GPT-2 improve its reasoning capabilities if it were explicitly taught to
+identify and correct logical mistakes?
+
+# Experiment 5: Can GPT-2 Learn to Correct Mistakes?
+
+In the previous experiments, GPT-2 was trained using correct answers and intermediate explanations. I wanted to investigate
+whether explicitly teaching the model to identify and correct logical errors could improve its reasoning capabilities.
+
+I generated training examples containing both correct and deliberately corrupted Boolean equations using the mathematical
+solver.
+
+Consider the following example.
+
+> A says B is a knight.
+
+The correct mathematical representation is
+
+$$
+A \oplus B = 0
+$$
+
+I deliberately introduced an error by changing the right-hand
+side of the equation.
+
+$$
+A \oplus B = 1
+$$
+
+The student was trained to evaluate the proposed equation,
+retain it if correct (`KEEP`), or correct it if incorrect
+(`FIX`).
+
+I trained GPT-2 using 100 examples over three epochs and evaluated its performance on the same 500 logical reasoning
+puzzles. Additionally, I conducted a direct error-correction test using 50 puzzles, each containing a correct and an
+incorrect proposed equation.
+
+## Results
+
+| Evaluation | Original GPT-2 | Error-correction training |
+|:-----------|---------------:|--------------------------:|
+| Correctly retain valid equations | 0/50 | 0/50 |
+| Correctly repair invalid equations | 0/50 | 0/50 |
+| Generated answer accuracy | 0.0% | 1.6% |
+| Candidate ranking accuracy | 4.2% | 5.6% |
+
+: Performance of GPT-2 before and after error-correction training. {#tbl-error-correction}
+
+Although candidate ranking accuracy increased from 4.2% to 5.6%, neither model successfully produced the required
+verdict and equation in the direct error-correction test.
+
+This experiment provided insufficient evidence that GPT-2 had acquired the ability to detect and correct logical
+errors under the tested conditions.
+
+# Experiment 6: Can Socratic Supervision Improve Reasoning?
+
+For the final experiment, I investigated whether breaking a complex reasoning problem into smaller, mathematically
+verifiable subquestions could improve learning.
+
+Inspired by Socratic questioning, I used the mathematical solver to generate structured subquestions, Boolean equations,
+intermediate deductions, and the remaining possible assignments after applying each constraint.
+
+Consider the following illustrative example.
+
+| Subquestion | Answer |
+|:------------|:-------|
+| What does A's statement imply? | A and B have the same identity. |
+| How can this relationship be represented? | $A \oplus B = 0$ |
+| Which assignments satisfy this constraint? | $(0,0)$ and $(1,1)$ |
+| How many possible assignments remain for A and B? | 2 |
+
+: An illustrative example of structured Socratic supervision. {#tbl-socratic-example}
+
+I increased the training dataset to 1,000 mathematically verified four-person puzzles and compared two supervision
+strategies.
+
+- Answer-only supervision using the correct final assignments.
+- Socratic supervision using final assignments and structured
+  intermediate questions and answers.
+
+Both models were trained using the same dataset, optimizer, initialization seed, and three training epochs. The Socratic
+model used an additional learning objective that assigned equal weight to answer prediction and intermediate supervision.
+
+$$
+\mathcal{L}_{Socratic}
+=
+0.5\mathcal{L}_{answer}
++
+0.5\mathcal{L}_{intermediate}
+$$
+
+Both models were evaluated on 500 puzzles without receiving intermediate deductions during inference.
+
+## Results
+
+| Metric | Answer-only | Socratic |
+|:-------|------------:|---------:|
+| Training examples | 1,000 | 1,000 |
+| Best validation loss | 0.7996 | 0.5771 |
+| Generated accuracy | 1.0% | 2.4% |
+| Candidate ranking accuracy | 3.8% | 5.2% |
+| Valid answer format | 7.4% | 32.0% |
+| Training and evaluation time | 172.0 s | 236.3 s |
+
+: Comparison of answer-only and Socratic supervision. {#tbl-socratic-results}
+
+One of the most interesting observations emerged when I
+examined the results according to puzzle size.
+
+| Individuals | Answer-only ranked | Socratic ranked | Random guessing |
+|:------------|-------------------:|----------------:|----------------:|
+| 3 | 12.50% | 12.50% | 12.50% |
+| 4 | 6.25% | 8.75% | 6.25% |
+| 5–7 | 1.33% | 2.33% | 1.82% |
+| Overall | 3.80% | 5.20% | 4.09% |
+
+: Candidate ranking accuracy across different puzzle sizes. {#tbl-socratic-generalization}
+
+On the 160 four-person evaluation puzzles, Socratic supervision increased answer-format compliance from 0.6% to 100%.
+
+However, GPT-2 correctly generated solutions for only 12 of those 160 puzzles (7.5%), compared with an expected
+random-guessing accuracy of 6.25%. Furthermore, neither model generated a valid answer on any of the 300 larger puzzles. The improvement in candidate
+ranking accuracy on these puzzles was statistically inconclusive (McNemar's $p = 0.549$).
+
+Despite increasing the training dataset to 1,000 examples and providing mathematically verified intermediate supervision,
+the clearest improvement was in the model's ability to reproduce the expected answer structure.
+
+This brings us back to the fundamental question raised at the beginning of this investigation. Does learning how to
+produce an answer imply learning how to derive it?
+
+# Findings and Conclusion
+
+I began this investigation with a relatively simple question. Can a larger language model teach a smaller language model
+how to reason? Across six experiments involving GPT-OSS-20B[@openai2025gptoss], Qwen3-4B[@yang2025qwen3], and GPT-2[@radford2019language], I investigated knowledge distillation, symbolic supervision, error correction, and Socratic learning.
+
+Let us revisit the four research questions introduced at the beginning of this article.
+
+## Can larger language models transfer reasoning capabilities to smaller models?
+
+GPT-OSS-20B supervision changed the problem-solving behavior of Qwen3-4B[@yang2025qwen3], although its overall accuracy remained unchanged
+at 73.33%. For GPT-2, black-box, white-box, rationale-based, and combined distillation produced limited improvements in accuracy.
+None established statistically reliable reasoning transfer under the experimental conditions.
+
+## Does training on final answers alone impair existing reasoning performance?
+
+In the Qwen3-4B experiment, answer-only fine-tuning reduced accuracy from 73.33% to 6.67%. This decline remained
+statistically significant after Holm correction ($p = 0.0176$). Interestingly, the model produced valid answer formats for all 15 evaluation puzzles while correctly solving only one.
+
+## Does the correctness of intermediate reasoning supervision matter?
+
+Qwen3-4B achieved its highest observed accuracy of 80% under deliberately corrupted symbolic supervision, compared with
+53.33% under correct symbolic supervision. Given the small evaluation dataset, these findings remain inconclusive. They nevertheless raise an interesting question about how language models utilize intermediate supervision.
+
+## Can smaller models improve their reasoning by learning to detect and correct mistakes?
+
+Error-correction training produced a small numerical improvement in GPT-2's candidate ranking accuracy. However, the model
+failed to demonstrate successful error correction in the direct evaluation.
+
+## What Did the Models Actually Learn?
+
+Perhaps the most interesting finding across these experiments was the relationship between optimization, answer formatting,
+and logical reasoning. GPT-2's validation loss decreased by approximately 69% under rationale-based supervision. In a separate experiment,
+Socratic supervision improved answer-format compliance on four-person puzzles from 0.6% to 100%. Yet the model correctly
+solved only 7.5% of those puzzles. 
+
+These observations suggest that three capabilities should be evaluated independently.
+
+- Learning the statistical distribution of target tokens.
+- Learning the expected structure of an answer.
+- Learning a generalizable procedure for deriving the answer.
+
+# Limitations
+
+Our findings partially agree with those of Shridhar et al. [@shridhar2023distilling], who reported that Socratic
+supervision improved GPT-2 Small's accuracy from 1.45% to 6.44% on the GSM8K mathematical reasoning benchmark.
+In our investigation, generated answer accuracy increased from 1.0% to 2.4% under Socratic supervision.
+
+Both investigations observed numerical improvements while the absolute reasoning accuracy of GPT-2 Small remained low.
+However, our improvement was statistically inconclusive, and differences in reasoning tasks prevent direct comparisons.
+
+Tian et al. [@tian2025beyond] demonstrated that a 780-million-parameter student model could outperform a
+7-billion-parameter teacher through multi-teacher knowledge distillation. Our single-teacher distillation experiments
+did not establish comparable improvements in either GPT-2 or Qwen3-4B.
+
+Our investigation was limited to a single logical reasoning task, one random seed, and relatively small training datasets. So, the high-performance of [@tian2025beyond] be due to differences in student model architecture, pretraining, training dataset size, task complexity, and the use of multiple teachers providing complementary reasoning strategies. The use of LoRA, repeated evaluation of the same 500 GPT-2 test puzzles, and the small Qwen3-4B evaluation dataset of 15 puzzles further limit the generalizability of these findings.
+
+Future investigations could explore larger datasets, multiple random seeds, full-parameter fine-tuning,
+multi-teacher knowledge distillation, and independent evaluation datasets. The findings of this investigation should therefore be considered exploratory.
+
+# Conclusion
+
+Knowledge distillation provides a promising approach to developing smaller and computationally efficient language
+models. However, transferring logical reasoning capabilities remains a considerably more challenging problem than
+reproducing a teacher's answers. 
+
+Throughout this investigation, I observed that a neural network could substantially reduce its prediction loss,
+learn the expected answer format, and reproduce recurring answer patterns while continuing to struggle with unfamiliar
+logical problems. This brings me back to a fundamental question that extends beyond knowledge distillation into the broader field of
+artificial intelligence.
+
+*When a neural network learns to produce an answer, has it also learned how to derive that answer?*
+
+Due to limitation of computation, resources, under these constraints, The experiments presented here suggest that learning to produce a well-formed answer is insufficient evidence of learning the reasoning procedure required to derive it. 
+
+# References
